@@ -105,9 +105,12 @@ svg.f{fill:currentColor;stroke:none}
 #evAnalyse{--c:var(--blue)} #evSchock{--c:var(--yellow)} #evAdr{--c:var(--red)} #evAmio{--c:var(--purple)}
 
 /* Untere Reihe */
-#row3{flex:none;display:grid;grid-template-columns:2fr 1fr;gap:6px}
-.sm{height:52px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
-.sm svg{width:22px;height:22px}
+#row3{flex:none;display:grid;grid-template-columns:1.55fr 1.1fr .85fr;gap:6px}
+.sm{height:52px;min-width:0;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:clamp(12.5px,3.7vw,15px);line-height:1.1;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px}
+.sm small{display:block;font-size:11px;font-weight:700;color:var(--mut)}
+.sm small:empty{display:none}
+#bHits{color:#f1d3b3;border-color:#5a4632}
+.sm svg{width:22px;height:22px;flex:none}
 .sm:active{background:var(--panel2)}
 #bEnde{border-color:#6a2a35;color:#ffb3bf}
 
@@ -246,6 +249,7 @@ table.log tr{cursor:pointer}
 
   <div id="row3">
     <button class="sm" id="bSonst"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Sonstige Maßnahmen</button>
+    <button class="sm" id="bHits"><svg class="i" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5 2.5-3M3.5 12l1.5 1.5 2.5-3M3.5 18l1.5 1.5 2.5-3"/></svg><span>4H/HITS<small id="dHits"></small></span></button>
     <button class="sm" id="bEnde"><svg class="f" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>Ende</button>
   </div>
 
@@ -538,6 +542,8 @@ function renderAll(){
   const lb = cur && [...cur.entries].reverse().find(e => e.label.startsWith('BMV'));
   const li = cur && [...cur.entries].reverse().find(e => /Intubation|ITN/.test(e.label) && !/frustran/.test(e.label));
   $('#dBMV').textContent = lb ? `✓ ${fmtClock(lb.ts)}` : 'Beutel-Maske';
+  const nH = Object.keys(hitsDone()).length;
+  $('#dHits').textContent = nH ? `${nH}/8 ✓` : '';
   $('#dITN').textContent = li ? `✓ ${fmtClock(li.ts)}` : 'lang: Details';
   const lv = cur && [...cur.entries].reverse().find(e => /Venenzugang|i\.o\. Zugang/.test(e.label));
   $('#dIV').textContent = lv ? `✓ ${lv.label.startsWith('i.o') ? 'i.o. ' : ''}${fmtClock(lv.ts).slice(0,5)}` : 'lang: i.o.';
@@ -630,6 +636,7 @@ bindPress($('#bITN'), () => addEntry('airway', 'Intubation (ITN)'), itnSheet);
 bindPress($('#bIV'), () => addEntry('massnahme', 'Venenzugang'), () => optSheet('Zugang', [
   { l: 'Venenzugang', small: 'i.v.', cat: 'massnahme' }, { l: 'i.o. Zugang', small: 'intraossär', cat: 'massnahme' }]));
 $('#bSonst').onclick = sonstSheet;
+$('#bHits').onclick = hitsSheet;
 $('#bEnde').onclick = endSheet;
 $('#undoBtn').onclick = undoLast;
 
@@ -759,13 +766,35 @@ function rhythmSheet(){
   optSheet('Rhythmus dokumentieren', items);
 }
 
-const HITS = ['Hypoxie','Hypovolämie','Hypo-/Hyperkaliämie, metabolisch','Hypothermie','Herzbeuteltamponade','Intoxikation','Thrombose (kardial/pulmonal)','Spannungspneumothorax'];
+const HITS = ['Hypoxie','Hypovolämie','Hypo-/Hyperkaliämie/metabolisch','Hypothermie','Herzbeuteltamponade','Intoxikation','Thrombose (kardial/pulmonal)','Spannungspneumothorax'];
+function hitsDone(){
+  const done = {};
+  if (cur) cur.entries.filter(e => e.cat === 'ursache').forEach(e => String(e.detail).split(' · ').forEach(h => { if (h && !done[h]) done[h] = e.ts; }));
+  return done;
+}
 function hitsSheet(){
-  const done = new Set(cur ? cur.entries.filter(e => e.cat === 'ursache').map(e => e.detail) : []);
-  optSheet('Reversible Ursachen (4 H / HITS)', [
-    {sec: '4 H'}, ...HITS.slice(0,4).map(h => ({ l: h, small: done.has(h) ? '✓ dokumentiert' : 'tippen = geprüft', cls: done.has(h) ? 'checked' : '', fn: () => { addEntry('ursache', 'Ursache geprüft', h); hitsSheet(); } })),
-    {sec: 'HITS'}, ...HITS.slice(4).map(h => ({ l: h, small: done.has(h) ? '✓ dokumentiert' : 'tippen = geprüft', cls: done.has(h) ? 'checked' : '', fn: () => { addEntry('ursache', 'Ursache geprüft', h); hitsSheet(); } }))
-  ]);
+  const done = hitsDone(), sel = new Set();
+  const item = h => done[h]
+    ? `<button class="opt checked" disabled>✓ ${esc(h)}<small>geprüft ${fmtClock(done[h]).slice(0,5)}</small></button>`
+    : `<button class="opt" data-h="${esc(h)}">${esc(h)}<small>tippen zum Abhaken</small></button>`;
+  openSheet('4 H / HITS – reversible Ursachen',
+    `<div class="opts"><div class="sec" style="grid-column:1/-1;margin-top:0">4 H</div>${HITS.slice(0,4).map(item).join('')}
+     <div class="sec" style="grid-column:1/-1">HITS</div>${HITS.slice(4).map(item).join('')}</div>
+     <div class="btnrow" style="margin-top:12px"><button class="opt" data-no>Abbrechen</button><button class="opt ok" data-ok>Bestätigen</button></div>`,
+    sh => {
+      sh.querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
+        const h = b.dataset.h;
+        if (sel.has(h)){ sel.delete(h); b.classList.remove('checked'); b.querySelector('small').textContent = 'tippen zum Abhaken'; }
+        else { sel.add(h); b.classList.add('checked'); b.querySelector('small').textContent = '✓ ausgewählt'; }
+        sh.querySelector('[data-ok]').textContent = sel.size ? `Bestätigen (${sel.size})` : 'Bestätigen';
+      });
+      sh.querySelector('[data-no]').onclick = closeSheet;
+      sh.querySelector('[data-ok]').onclick = () => {
+        closeSheet();
+        const list = HITS.filter(h => sel.has(h));
+        if (list.length) addEntry('ursache', '4 H / HITS geprüft', list.join(' · '));
+      };
+    });
 }
 
 function itnSheet(){
@@ -780,26 +809,19 @@ function itnSheet(){
 function sonstSheet(){
   const m = (l, d, small, cat = 'massnahme') => ({ l, d, small, cat });
   optSheet('Sonstige Maßnahmen', [
-    {sec: 'Zugang'},
+    {sec: 'Zugang / Rhythmus'},
     { l: 'i.o. Zugang', small: 'intraossär', cls: 'hl', cat: 'massnahme' },
     { l: 'Rhythmus …', small: 'VF, PEA, Asystolie …', fn: rhythmSheet },
     {sec: 'Atemweg'},
-    m('SGA', 'Larynxmaske', 'Larynxmaske', 'airway'), m('SGA', 'Larynxtubus', 'Larynxtubus', 'airway'),
-    m('Koniotomie', '', '', 'airway'), m('Guedel / Wendl', '', '', 'airway'),
-    m('Absaugen', '', '', 'airway'), m('Beatmungsgerät angeschlossen', '', '', 'airway'),
+    m('SGA', '', 'supraglottischer Atemweg', 'airway'), m('Koniotomie', '', '', 'airway'),
+    m('Beatmungsgerät angeschlossen', '', '', 'airway'),
     { l: 'etCO₂-Wert …', small: 'mmHg', fn: () => formSheet('etCO₂', [{label:'etCO₂ in mmHg', type:'number', mode:'numeric'}], 'Dokumentieren', ([v]) => { if (v) addEntry('airway', 'etCO₂', `${v} mmHg`); }) },
     {sec: 'Reanimation'},
-    m('Mechanische Reanimationshilfe'), m('Wechsel Thoraxkompression'),
-    m('Defi-Pads geklebt'), m('Sonografie / POCUS'),
+    m('Mechanische Reanimationshilfe'), m('Sonografie / POCUS'),
     m('Thoraxentlastung', '', 'z. B. Nadel / Minithorakotomie'),
-    { l: '4 H / HITS prüfen', small: 'Checkliste', fn: hitsSheet },
-    { l: 'CPR vor Eintreffen …', small: 'Laien-/Ersthelfer-CPR', fn: () => formSheet('CPR vor Eintreffen', [{label:'seit ca. Minuten', type:'number', mode:'numeric'}], 'Dokumentieren', ([v]) => {
-        const n = parseInt(v, 10); if (!n) return; const t = new Date(Date.now() - n * 60000);
-        addEntry('massnahme', 'CPR vor Eintreffen', `seit ca. ${n} min (ab ca. ${fmtClock(t).slice(0,5)} Uhr)`); }) },
     {sec: 'Ablauf'},
-    m('Notarzt eingetroffen'), m('Weitere Kräfte eingetroffen'),
-    m('Angehörige informiert'), m('Transport begonnen'),
-    { l: 'Freitext / Notiz …', cls: 'wide', fn: () => formSheet('Notiz', [{label:'Text'}], 'Dokumentieren', ([v]) => { if (v) addEntry('notiz', v); }) }
+    m('Beginn Transport'),
+    { l: 'Freitext / Notiz …', fn: () => formSheet('Notiz', [{label:'Text'}], 'Dokumentieren', ([v]) => { if (v) addEntry('notiz', v); }) }
   ]);
 }
 
