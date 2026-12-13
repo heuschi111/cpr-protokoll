@@ -109,6 +109,9 @@ svg.f{fill:currentColor;stroke:none}
 .sm{height:52px;min-width:0;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:clamp(12.5px,3.7vw,15px);line-height:1.1;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px}
 .sm small{display:block;font-size:11px;font-weight:700;color:var(--mut)}
 .sm small:empty{display:none}
+.hlist{background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.hrow{padding:12px 14px;font-size:16px;font-weight:700;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:none}
 #bHits{color:#f1d3b3;border-color:#5a4632}
 .sm svg{width:22px;height:22px;flex:none}
 .sm:active{background:var(--panel2)}
@@ -542,8 +545,8 @@ function renderAll(){
   const lb = cur && [...cur.entries].reverse().find(e => e.label.startsWith('BMV'));
   const li = cur && [...cur.entries].reverse().find(e => /Intubation|ITN/.test(e.label) && !/frustran/.test(e.label));
   $('#dBMV').textContent = lb ? `✓ ${fmtClock(lb.ts)}` : 'Beutel-Maske';
-  const nH = Object.keys(hitsDone()).length;
-  $('#dHits').textContent = nH ? `${nH}/8 ✓` : '';
+  const lH = lastOf('ursache');
+  $('#dHits').textContent = lH ? `✓ ${fmtClock(lH.ts).slice(0,5)}` : '';
   $('#dITN').textContent = li ? `✓ ${fmtClock(li.ts)}` : 'lang: Details';
   const lv = cur && [...cur.entries].reverse().find(e => /Venenzugang|i\.o\. Zugang/.test(e.label));
   $('#dIV').textContent = lv ? `✓ ${lv.label.startsWith('i.o') ? 'i.o. ' : ''}${fmtClock(lv.ts).slice(0,5)}` : 'lang: i.o.';
@@ -766,34 +769,18 @@ function rhythmSheet(){
   optSheet('Rhythmus dokumentieren', items);
 }
 
-const HITS = ['Hypoxie','Hypovolämie','Hypo-/Hyperkaliämie/metabolisch','Hypothermie','Herzbeuteltamponade','Intoxikation','Thrombose (kardial/pulmonal)','Spannungspneumothorax'];
-function hitsDone(){
-  const done = {};
-  if (cur) cur.entries.filter(e => e.cat === 'ursache').forEach(e => String(e.detail).split(' · ').forEach(h => { if (h && !done[h]) done[h] = e.ts; }));
-  return done;
-}
+const HITS = ['Hypoxie','Hypovolämie','Hypo-/Hyperkaliämie, metabolisch','Hypothermie','Herzbeuteltamponade','Intoxikation','Thrombose (kardial/pulmonal)','Spannungspneumothorax'];
 function hitsSheet(){
-  const done = hitsDone(), sel = new Set();
-  const item = h => done[h]
-    ? `<button class="opt checked" disabled>✓ ${esc(h)}<small>geprüft ${fmtClock(done[h]).slice(0,5)}</small></button>`
-    : `<button class="opt" data-h="${esc(h)}">${esc(h)}<small>tippen zum Abhaken</small></button>`;
+  const last = lastOf('ursache');
+  const row = h => `<div class="hrow">${esc(h)}</div>`;
   openSheet('4 H / HITS – reversible Ursachen',
-    `<div class="opts"><div class="sec" style="grid-column:1/-1;margin-top:0">4 H</div>${HITS.slice(0,4).map(item).join('')}
-     <div class="sec" style="grid-column:1/-1">HITS</div>${HITS.slice(4).map(item).join('')}</div>
-     <div class="btnrow" style="margin-top:12px"><button class="opt" data-no>Abbrechen</button><button class="opt ok" data-ok>Bestätigen</button></div>`,
+    `<div class="sec" style="margin-top:0">4 H</div><div class="hlist">${HITS.slice(0,4).map(row).join('')}</div>
+     <div class="sec">HITS</div><div class="hlist">${HITS.slice(4).map(row).join('')}</div>
+     ${last ? `<p class="hint">Zuletzt bestätigt um ${fmtClock(last.ts).slice(0,5)} Uhr.</p>` : ''}
+     <div class="btnrow" style="margin-top:12px"><button class="opt" data-no>Abbrechen</button><button class="opt ok" data-ok>✓ Bestätigen</button></div>`,
     sh => {
-      sh.querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
-        const h = b.dataset.h;
-        if (sel.has(h)){ sel.delete(h); b.classList.remove('checked'); b.querySelector('small').textContent = 'tippen zum Abhaken'; }
-        else { sel.add(h); b.classList.add('checked'); b.querySelector('small').textContent = '✓ ausgewählt'; }
-        sh.querySelector('[data-ok]').textContent = sel.size ? `Bestätigen (${sel.size})` : 'Bestätigen';
-      });
       sh.querySelector('[data-no]').onclick = closeSheet;
-      sh.querySelector('[data-ok]').onclick = () => {
-        closeSheet();
-        const list = HITS.filter(h => sel.has(h));
-        if (list.length) addEntry('ursache', '4 H / HITS geprüft', list.join(' · '));
-      };
+      sh.querySelector('[data-ok]').onclick = () => { closeSheet(); addEntry('ursache', '4 H / HITS geprüft'); };
     });
 }
 
