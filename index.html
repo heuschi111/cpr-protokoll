@@ -79,7 +79,16 @@ svg.f{fill:currentColor;stroke:none}
 #bRosc{background:var(--green)}
 #bRosc.rearrest{background:#a8122a}
 #bMed{background:var(--teal)} #bMed .bt{font-size:clamp(14px,4.3vw,20px)}
-#bAdr.due{animation:duePulse 1s infinite}
+#bAdr.due,#bAmio.due{animation:duePulse 1s infinite}
+#next{flex:none;position:relative;height:56px}
+.nx{height:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--blue);position:relative;overflow:hidden}
+.nl{font-size:14px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+#nxVal{font-size:38px;font-weight:900;line-height:1;white-space:nowrap}
+.nbar{position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--blue);transition:width .25s linear}
+.nx.soon{background:#3a2a07;border-color:var(--orange)} .nx.soon .nbar{background:var(--orange)}
+.nx.due{background:#5a0f1c;border-color:var(--red);animation:pulse 1s infinite} .nx.due .nl,.nx.due #nxVal{color:#fff} .nx.due .nbar{background:var(--red)}
+.nx.paused #nxVal{color:var(--orange)}
+.nx.idle #nxVal{font-size:16px;font-weight:700;color:var(--mut)}
 .flash{animation:flash .45s}
 .off{opacity:.3;pointer-events:none}
 
@@ -95,13 +104,6 @@ svg.f{fill:currentColor;stroke:none}
 #bITN{background:#2a4a7a} #bIV{background:#1f5e4a}
 
 /* Ereignisfeld */
-#next{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
-.ev{display:flex;justify-content:space-between;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:9px;background:var(--panel);
-  border:1px solid var(--line);border-left:4px solid var(--c);font-size:11.5px;letter-spacing:-.01em;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden}
-.ev b{color:var(--txt);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
-.ev.soon{background:#3a2a07;border-color:var(--orange)}
-.ev.due{background:#5a0f1c;border-color:var(--red);color:#fff;animation:pulse 1s infinite}
-.ev.done b{color:var(--mut);font-weight:600}
 #evAnalyse{--c:var(--blue)} #evSchock{--c:var(--yellow)} #evAdr{--c:var(--red)} #evAmio{--c:var(--purple)}
 
 /* Untere Reihe */
@@ -198,7 +200,7 @@ table.log tr{cursor:pointer}
 
 @media (max-height:760px){
   #timer{min-height:100px} #run{min-height:96px} #totalVal{font-size:clamp(50px,15vw,64px)} #pauseBtn{width:64px;height:64px}
-  #grid{grid-auto-rows:78px} .big{padding:5px 10px 6px} .big .since b{font-size:20px} .big .bt{font-size:17px} .big .bt svg{width:22px;height:22px} .mid{height:54px} .sm{height:44px} .ev{height:27px}
+  #grid{grid-auto-rows:78px} .big{padding:5px 10px 6px} .big .since b{font-size:20px} .big .bt{font-size:17px} .big .bt svg{width:22px;height:22px} .mid{height:54px} .sm{height:44px} #next{height:50px} #nxVal{font-size:34px}
 }
 </style>
 </head>
@@ -225,10 +227,7 @@ table.log tr{cursor:pointer}
   </div>
 
   <div id="next">
-    <div class="ev" id="evAnalyse"><span>Analyse</span><b>–</b></div>
-    <div class="ev" id="evSchock"><span>Schock</span><b>–</b></div>
-    <div class="ev" id="evAdr"><span>Adrenalin</span><b>–</b></div>
-    <div class="ev" id="evAmio"><span>Amiodaron</span><b>–</b></div>
+    <div class="nx" id="nxBox"><span class="nl" id="nxLbl">Nächste Analyse</span><b id="nxVal" class="num">–</b><div class="nbar" id="nxBar"></div></div>
     <div id="qstrip"><div class="t" id="qTitle"></div><div id="qBtns"></div></div>
   </div>
 
@@ -456,55 +455,49 @@ function tick(){
     $('#cycLine').innerHTML = `ROSC seit <b>${fmtShort(el - r.el)}</b> · ${fmtClock(r.ts).slice(0,5)} Uhr`;
   } else $('#cycLine').innerHTML = (cur && cur.paused && ph === 'arrest') ? 'Timer pausiert' : '';
 
-  // Ereignisfeld: Countdowns erst ab der letzten jeweiligen Maßnahme
+  // Ereignisfeld: nur nächste Analyse – Countdown erst ab der letzten Analyse
   const act = ph === 'arrest', run = act && !cur.paused, nS = countOf('schock');
-  const cnt = (rem, warn = 10000) => [rem > 0 ? 'in ' + fmtShort(rem) : 'fällig +' + fmtShort(rem), rem <= 0 ? 'due' : rem <= warn ? 'soon' : ''];
-
+  const nx = $('#nxBox'); nx.className = 'nx';
   const a = act ? lastAfterRearrest('analyse') : null;
   if (a){
-    const rem = S.cycleSec * 1000 - (el - a.el), [t, c] = cnt(rem);
-    setEv('#evAnalyse', 'Analyse', t, c);
+    const len = S.cycleSec * 1000, rem = len - (el - a.el);
+    $('#nxLbl').textContent = rem > 0 ? 'Nächste Analyse in' : 'Analyse fällig';
+    $('#nxVal').textContent = rem > 0 ? fmtShort(rem) : '+' + fmtShort(rem);
+    $('#nxBar').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / len))) + '%';
+    if (cur.paused) nx.classList.add('paused'); else if (rem <= 0) nx.classList.add('due'); else if (rem <= 10000) nx.classList.add('soon');
     if (run){
       if (S.prewarn && rem <= 10000 && rem > 0 && alarm.pre !== a.id){ alarm.pre = a.id; sound.prewarn(); }
       if (rem <= 0 && alarm.main !== a.id){ alarm.main = a.id; alarm.lastRepeat = now; sound.analyse(); }
       else if (rem <= 0 && S.overdueRepeat > 0 && now - alarm.lastRepeat > S.overdueRepeat * 1000){ alarm.lastRepeat = now; sound.analyse(); }
     }
-  } else setEv('#evAnalyse', 'Analyse', act ? 'noch keine' : '–', 'done');
+  } else {
+    nx.classList.add('idle');
+    $('#nxLbl').textContent = 'Nächste Analyse';
+    $('#nxVal').textContent = act ? 'startet mit 1. Analyse' : ph === 'rosc' ? 'ROSC' : '–';
+    $('#nxBar').style.width = '0%';
+  }
 
-  const sh = act ? lastAfterRearrest('schock') : null;
-  if (sh){ const rem = S.cycleSec * 1000 - (el - sh.el); setEv('#evSchock', 'Schock', rem > 0 ? 'in ' + fmtShort(rem) : 'bei Analyse', rem <= 0 ? 'soon' : ''); }
-  else setEv('#evSchock', 'Schock', act ? 'bei VF/pVT' : '–', 'done');
-
-  const la = lastOf('adrenalin');
-  if (!act) setEv('#evAdr', 'Adrenalin', '–', 'done');
-  else if (la){
-    const rem = S.adrInt * 60000 - (el - la.el), [t, c] = cnt(rem, 15000);
-    setEv('#evAdr', 'Adrenalin', t, c);
-    if (run && rem <= 0){
+  // Adrenalin / Amiodaron: Fälligkeit am Button (Puls) + Ton für Adrenalin
+  const la = lastOf('adrenalin'); let adrDue = false;
+  if (act && la){
+    adrDue = el - la.el >= S.adrInt * 60000;
+    if (run && adrDue){
       if (alarm.adr !== la.id){ alarm.adr = la.id; alarm.adrLast = now; sound.adrenalin(); toast('Adrenalin fällig'); }
       else if (S.adrRepeat > 0 && now - alarm.adrLast > S.adrRepeat * 1000){ alarm.adrLast = now; sound.adrenalin(); }
     }
-  } else {
+  } else if (act){
     const lr = lastOf(['analyse','rhythmus']), nonShock = lr && /PEA|Asystolie/.test(lr.detail);
-    const due = nonShock || nS >= 3;
-    setEv('#evAdr', 'Adrenalin', nonShock ? 'sofort' : nS >= 3 ? 'fällig' : nS > 0 ? 'ab 3. Schock' : '–', due ? 'due' : nS > 0 ? '' : 'done');
-    if (due && run && alarm.adrFirst !== cur.id){ alarm.adrFirst = cur.id; sound.adrenalin(); toast('Adrenalin fällig'); }
+    adrDue = !!(nonShock || nS >= 3);
+    if (adrDue && run && alarm.adrFirst !== cur.id){ alarm.adrFirst = cur.id; sound.adrenalin(); toast('Adrenalin fällig'); }
   }
-
   const nA = countOf('amiodaron');
-  if (!act) setEv('#evAmio', 'Amiodaron', '–', 'done');
-  else if (nA >= 2) setEv('#evAmio', 'Amiodaron', 'max. 2×', 'done');
-  else {
-    const need = nA === 0 ? 3 : 5, dose = nA === 0 ? S.amio1 : S.amio2;
-    if (nS >= need) setEv('#evAmio', `Amio ${dose}`, 'fällig', 'due');
-    else setEv('#evAmio', `Amio ${dose}`, nS > 0 || nA > 0 ? `ab ${need}. Schock` : 'bei VF/pVT', nS > 0 || nA > 0 ? '' : 'done');
-  }
+  $('#bAdr').classList.toggle('due', adrDue);
+  $('#bAmio').classList.toggle('due', !!(act && nA < 2 && nS >= (nA === 0 ? 3 : 5)));
 
   // "seit letzter …"-Zeiten
   const since = (id, cat) => { const e = lastOf(cat); $(id).textContent = (e && ph !== 'idle') ? fmtShort(el - e.el) : '–'; };
   since('#sAnalyse', 'analyse'); since('#sSchock', 'schock'); since('#sAdr', 'adrenalin'); since('#sAmio', 'amiodaron');
   $('#sRosc').textContent = ph === 'rosc' ? fmtShort(el - lastOf('rosc').el) : '';
-  $('#bAdr').classList.toggle('due', !!(act && la && el - la.el >= S.adrInt * 60000));
 }
 
 function renderMetro(){
@@ -534,7 +527,8 @@ function renderAll(){
   const sumAdr = cur ? cur.entries.filter(e => e.cat === 'adrenalin').reduce((a, e) => a + mgOf(e), 0) : 0;
   $('#dAdr').textContent = nAdr ? `${nAdr}× · gesamt ${fmtNum(sumAdr)} mg` : `${fmtNum(S.adrDose)} mg · Ton nach ${fmtNum(S.adrInt)} min`;
   const sumAm = cur ? cur.entries.filter(e => e.cat === 'amiodaron').reduce((a, e) => a + mgOf(e), 0) : 0;
-  $('#dAmio').textContent = nAm >= 2 ? `max. erreicht · ${fmtNum(sumAm)} mg` : nAm ? `${nAm}× · nächste ${nextAmio()} mg` : `${S.amio1} mg · ab 3. Schock`;
+  const needAm = nAm === 0 ? 3 : 5;
+  $('#dAmio').textContent = nAm >= 2 ? `max. erreicht · ${fmtNum(sumAm)} mg` : `${nAm ? nAm + '× · ' : ''}${nextAmio()} mg · ${nS >= needAm ? 'jetzt fällig' : 'ab ' + needAm + '. Schock'}`;
   const rosc = ph === 'rosc';
   $('#bRosc').classList.toggle('rearrest', rosc);
   $('#tRosc').textContent = rosc ? 'RE-ARREST' : 'ROSC';
@@ -737,15 +731,17 @@ function medSheet(){
   const m = (l, d, small) => ({ l, d, small: small || d, cat: 'medikament' });
   optSheet('Sonstige Medikamente', [
     {sec: 'Reanimation'},
-    m('Lidocain', '100 mg'), m('Calciumgluconat', '30 ml'),
-    m('Magnesium', '2 g'), m('Glukose 33 %', ''),
-    m('Atropin', '0,5 mg'), m('Lyse (Metalyse)', 'gewichtsadaptiert'),
+    m('Lidocain', ''), m('Calciumgluconat', ''),
+    m('Magnesium', ''), m('Glukose 33 %', ''),
+    m('Atropin', ''), m('Lyse (Metalyse)', ''),
     {sec: 'Volumen'},
     m('Kristalloide Infusion', '500 ml'), m('Gelofusin', '500 ml'),
     {sec: 'Vasopressoren'},
     m('Noradrenalin Push-Dose', ''), m('Noradrenalin Perfusor', ''),
+    m('Adrenalin Push-Dose', ''), m('Adrenalin Perfusor', ''),
     {sec: 'Post-ROSC / Narkose'},
-    m('Ketamin', ''), m('Midazolam', ''), m('Fentanyl', ''), m('Rocuronium', ''), m('Noradrenalin Push-Dose', ''),
+    m('S-Ketamin', ''), m('Midazolam', ''), m('Fentanyl', ''), m('Rocuronium', ''),
+    m('Heparin', ''), m('ASS', ''),
     { l: 'Freitext …', cls: 'wide hl', fn: () => formSheet('Medikament', [{label:'Medikament'}, {label:'Dosis / Weg', focus:false}], 'Dokumentieren', ([n, d]) => { if (n) addEntry('medikament', n, d); }) }
   ]);
 }
@@ -785,30 +781,23 @@ function hitsSheet(){
 }
 
 function itnSheet(){
-  const a = (l, d, small) => ({ l, d, small, cat: 'airway' });
   const nVers = cur ? cur.entries.filter(e => /frustran/.test(e.label)).length : 0;
-  optSheet('Intubation – Details', [
-    a('Intubation (ITN)', 'direkte Laryngoskopie'), a('Intubation (ITN)', 'Videolaryngoskop', 'Videolaryngoskop'),
-    a('Intubationsversuch frustran', `Versuch ${nVers + 1}`), a('Tubuslage per Kapnographie bestätigt'),
-  ]);
+  optSheet('Intubation', [
+    { l: 'Intubation (ITN)', cat: 'airway' },
+    { l: 'Intubationsversuch frustran', d: `Versuch ${nVers + 1}`, small: `Versuch ${nVers + 1}`, cat: 'airway' }
+  ], 1);
 }
 
 function sonstSheet(){
-  const m = (l, d, small, cat = 'massnahme') => ({ l, d, small, cat });
+  const m = (l, cat = 'massnahme') => ({ l, cat });
   optSheet('Sonstige Maßnahmen', [
-    {sec: 'Zugang / Rhythmus'},
-    { l: 'i.o. Zugang', small: 'intraossär', cls: 'hl', cat: 'massnahme' },
-    { l: 'Rhythmus …', small: 'VF, PEA, Asystolie …', fn: rhythmSheet },
     {sec: 'Atemweg'},
-    m('SGA', '', 'supraglottischer Atemweg', 'airway'), m('Koniotomie', '', '', 'airway'),
-    m('Beatmungsgerät angeschlossen', '', '', 'airway'),
-    { l: 'etCO₂-Wert …', small: 'mmHg', fn: () => formSheet('etCO₂', [{label:'etCO₂ in mmHg', type:'number', mode:'numeric'}], 'Dokumentieren', ([v]) => { if (v) addEntry('airway', 'etCO₂', `${v} mmHg`); }) },
-    {sec: 'Reanimation'},
+    m('SGA', 'airway'), m('eFONA', 'airway'),
+    { l: 'Beatmungsgerät angeschlossen', cls: 'wide', cat: 'airway' },
+    {sec: 'Weitere'},
     m('Mechanische Reanimationshilfe'), m('Sonografie / POCUS'),
-    m('Thoraxentlastung', '', 'z. B. Nadel / Minithorakotomie'),
-    {sec: 'Ablauf'},
-    m('Beginn Transport'),
-    { l: 'Freitext / Notiz …', fn: () => formSheet('Notiz', [{label:'Text'}], 'Dokumentieren', ([v]) => { if (v) addEntry('notiz', v); }) }
+    m('Thoraxentlastung'), m('Beginn Transport'),
+    { l: 'Freitext / Notiz …', cls: 'wide', fn: () => formSheet('Notiz', [{label:'Text'}], 'Dokumentieren', ([v]) => { if (v) addEntry('notiz', v); }) }
   ]);
 }
 
@@ -1021,46 +1010,93 @@ function wrap(str, max){
   if (line) lines.push(line);
   return lines.length ? lines : [''];
 }
+function rgbOf(hex){
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255].map(v => v.toFixed(3)).join(' ');
+}
+/* App-Logo als Vektorgrafik (Koordinaten wie im SVG, 0–100) */
+function logoOps(x, y, size){
+  const k = (size / 100).toFixed(4), r = 18;
+  const circ = (cx, cy, rr) => { const q = +(0.5523 * rr).toFixed(2);
+    return `${cx+rr} ${cy} m ${cx+rr} ${cy+q} ${cx+q} ${cy+rr} ${cx} ${cy+rr} c ${cx-q} ${cy+rr} ${cx-rr} ${cy+q} ${cx-rr} ${cy} c ${cx-rr} ${cy-q} ${cx-q} ${cy-rr} ${cx} ${cy-rr} c ${cx+q} ${cy-rr} ${cx+rr} ${cy-q} ${cx+rr} ${cy} c`; };
+  return [
+    `q ${k} 0 0 -${k} ${x} ${y + size} cm`,
+    `0.059 0.075 0.098 rg ${r} 0 m ${100-r} 0 l 100 0 100 0 100 ${r} c 100 ${100-r} l 100 100 100 100 ${100-r} 100 c ${r} 100 l 0 100 0 100 0 ${100-r} c 0 ${r} l 0 0 0 0 ${r} 0 c f`,
+    'q 1 0 0 1 0 -3 cm',
+    '1 g 45 17 10 7 re f',
+    'q 0.7071 0.7071 -0.7071 0.7071 42.74 -43.18 cm 70 27 7 6 re f Q',
+    `1 G 5 w ${circ(50, 56, 27)} S`,
+    'q 0.62 0 0 0.62 19 23.52 cm 0.890 0.204 0.294 rg 50 76 m 24 59 24 33 38 32 c 44 32 48 36 50 41 c 52 36 56 32 62 32 c 76 33 76 59 50 76 c f Q',
+    '1 G 3.2 w 1 J 1 j 30 57 m 41 57 l 44 50 l 50 66 l 54 52 l 57 57 l 70 57 l S',
+    'Q Q'
+  ].join('\n');
+}
 function buildPDF(s){
-  const W = 595, H = 842, M = 42, pages = [];
+  const W = 595, H = 842, M = 40, pages = [];
   let ops, y;
-  const T = (x, yy, str, size = 10, bold = false, gray = 0) => ops.push(`${gray} g BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${yy} Td (${pdfStr(str)}) Tj ET 0 g`);
-  const L = (x1, y1, x2, y2, w = 0.5, gray = 0.75) => ops.push(`${gray} G ${w} w ${x1} ${y1} m ${x2} ${y2} l S 0 G`);
-  const R = (x, yy, w, h, gray) => ops.push(`${gray} g ${x} ${yy} ${w} ${h} re f 0 g`);
-  const cols = [M, M + 62, M + 122, M + 205];
-  const header = () => {
-    R(M, y - 5, W - 2 * M, 18, 0.9);
-    ['Uhrzeit', 'Laufzeit', 'Kategorie', 'Maßnahme / Details'].forEach((h, i) => T(cols[i] + 3, y, h, 9, true));
-    y -= 20;
-  };
-  const newPage = (withHeader) => { ops = []; pages.push(ops); y = H - M; if (withHeader) header(); };
-
-  newPage(false);
+  const DARK = '0.06 0.08 0.10', GRAY = '0.42 0.46 0.52', SOFT = '0.25 0.28 0.32', RED = '0.84 0.16 0.22';
+  const T = (x, yy, str, size = 10, bold = false, col = DARK) => ops.push(`${col} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${yy} Td (${pdfStr(str)}) Tj ET`);
+  const L = (x1, y1, x2, y2, w = 0.5, col = '0.85 0.87 0.90') => ops.push(`${col} RG ${w} w ${x1} ${y1} m ${x2} ${y2} l S`);
+  const R = (x, yy, w, h, col) => ops.push(`${col} rg ${x} ${yy} ${w} ${h} re f`);
+  const DOT = (x, yy, r, col) => { const q = (0.5523 * r).toFixed(2);
+    ops.push(`${col} rg ${x+r} ${yy} m ${x+r} ${yy+ +q} ${x+ +q} ${yy+r} ${x} ${yy+r} c ${x- q} ${yy+r} ${x-r} ${yy+ +q} ${x-r} ${yy} c ${x-r} ${yy- q} ${x- q} ${yy-r} ${x} ${yy-r} c ${x+ +q} ${yy-r} ${x+r} ${yy- q} ${x+r} ${yy} c f`); };
+  const cols = [M, M + 62, M + 124, M + 310];
   const sm = summarize(s);
-  T(M, y, 'Reanimationsprotokoll', 20, true); y -= 16;
-  T(M, y, `Erstellt ${fmtDate(Date.now())} ${fmtClock(Date.now())} · Notarzt-Dokumentation`, 9, false, 0.4); y -= 20;
-  L(M, y + 8, W - M, y + 8, 1, 0.2);
-  y -= 8;
-  const rows = summaryRows(sm);
+  const tableHeader = () => {
+    R(M, y - 7, W - 2 * M, 21, DARK);
+    ['Uhrzeit', 'Laufzeit', 'Maßnahme', 'Details'].forEach((h, i) => T(cols[i] + 6, y, h, 9, true, '1 1 1'));
+    y -= 24;
+  };
+  const newPage = first => {
+    ops = []; pages.push(ops); y = H - M;
+    if (!first){
+      ops.push(logoOps(M, y - 22, 24));
+      T(M + 32, y - 15, 'Reanimationsprotokoll', 11, true);
+      T(W - M - 150, y - 15, `${sm.date} · Beginn ${sm.beginClock.slice(0, 5)} Uhr`, 9, false, GRAY);
+      y -= 40; tableHeader();
+    }
+  };
+
+  newPage(true);
+  // Kopf mit Logo
+  ops.push(logoOps(M, y - 52, 52));
+  T(M + 66, y - 22, 'Reanimationsprotokoll', 22, true);
+  T(M + 66, y - 40, `${sm.date} · Beginn ${sm.beginClock} Uhr`, 10.5, false, GRAY);
+  y -= 66; R(M, y, W - 2 * M, 2.5, RED); y -= 18;
+
+  // Zusammenfassung
+  const rows = summaryRows(sm), half = Math.ceil(rows.length / 2), boxH = half * 17 + 16;
+  R(M, y - boxH + 10, W - 2 * M, boxH, '0.955 0.962 0.972');
   rows.forEach(([k, v], i) => {
-    const colX = i < 6 ? M : M + 260, rowY = y - (i < 6 ? i : i - 6) * 15;
-    T(colX, rowY, k + ':', 10, false, 0.35);
-    wrap(v, 30).slice(0, 1).forEach(line => T(colX + 72, rowY, line, 10, true));
+    const cx = i < half ? M + 14 : M + (W - 2 * M) / 2 + 8, ry = y - 6 - (i < half ? i : i - half) * 17;
+    T(cx, ry, k, 9, false, GRAY);
+    T(cx + 70, ry, wrap(v, 33)[0], 10, true);
   });
-  y -= 6 * 15 + 14;
-  header();
-  for (const e of s.entries){
-    const text = e.label + (e.detail ? ' - ' + e.detail : '');
-    const lines = wrap(text, 62);
-    const need = lines.length * 13 + 5;
-    if (y - need < M + 20) newPage(true);
-    T(cols[0] + 3, y, fmtClock(e.ts), 10);
-    T(cols[1] + 3, y, fmtDur(e.el), 10);
-    T(cols[2] + 3, y, CAT[e.cat]?.n || e.cat, 10, false, 0.3);
-    lines.forEach((ln, i) => T(cols[3] + 3, y - i * 13, ln, 10, ['schock','adrenalin','amiodaron','rosc','rearrest','ende','analyse'].includes(e.cat) && i === 0));
-    y -= need; L(M, y + 9, W - M, y + 9, 0.4, 0.82);
-  }
-  pages.forEach((p, i) => { ops = p; T(M, 24, `Reanimationsprotokoll ${sm.date} ${sm.beginClock.slice(0,5)} Uhr`, 8, false, 0.5); T(W - M - 50, 24, `Seite ${i + 1} / ${pages.length}`, 8, false, 0.5); });
+  y -= boxH + 16;
+
+  T(M, y, 'Verlauf', 13, true); y -= 24;
+  tableHeader();
+  const KEY = ['start','analyse','schock','adrenalin','amiodaron','rosc','rearrest','ende'];
+  s.entries.forEach((e, idx) => {
+    const ml = wrap(e.label, 31), dl = e.detail ? wrap(e.detail, 40) : [];
+    const rh = Math.max(ml.length, dl.length, 1) * 13 + 9;
+    if (y - rh < M + 28) newPage(false);
+    if (idx % 2 === 0) R(M, y - rh + 13, W - 2 * M, rh, '0.968 0.973 0.980');
+    T(cols[0] + 6, y, fmtClock(e.ts), 10);
+    T(cols[1] + 6, y, fmtDur(e.el), 10, false, GRAY);
+    DOT(cols[2] + 10, y + 3.5, 3.3, e.cat === 'ende' ? DARK : rgbOf(CAT[e.cat]?.c || '#888888'));
+    ml.forEach((ln, i) => T(cols[2] + 20, y - i * 13, ln, 10, KEY.includes(e.cat) && i === 0));
+    dl.forEach((ln, i) => T(cols[3] + 6, y - i * 13, ln, 10, false, SOFT));
+    y -= rh;
+  });
+  L(M, y + 12, W - M, y + 12, 0.6);
+
+  pages.forEach((p, i) => {
+    ops = p;
+    L(M, 34, W - M, 34, 0.5);
+    T(M, 22, `Reanimationsprotokoll ${sm.date} · erstellt ${fmtDate(Date.now())} ${fmtClock(Date.now()).slice(0, 5)} Uhr`, 8, false, GRAY);
+    T(W - M - 48, 22, `Seite ${i + 1} / ${pages.length}`, 8, false, GRAY);
+  });
 
   // Objekte zusammensetzen
   const objs = [];
