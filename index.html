@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a0c10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CPR-Protokoll">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Reanimations-Protokoll</title>
+<style>
+:root{
+  --bg:#0a0c10;--panel:#151a21;--panel2:#1c232c;--line:#2a333f;--txt:#f3f6f9;--mut:#97a5b6;
+  --blue:#2f6fed;--yellow:#f5b400;--red:#e3344b;--purple:#7c4ddb;--green:#16a34a;--teal:#0b8fa6;--orange:#ff8a00;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;touch-action:manipulation;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+#app{height:100dvh;display:flex;flex-direction:column;gap:8px;max-width:640px;margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px)}
+
+/* Kopfzeile */
+header{display:flex;align-items:center;gap:6px;flex:none}
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.f{fill:currentColor;stroke:none}
+.metro{flex:1;min-width:0;height:46px;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 8px;font-weight:800;font-size:15px;white-space:nowrap}
+.metro svg{width:24px;height:24px;flex:none}
+.metro .st{margin-left:auto;font-size:13px;padding:3px 8px;border-radius:8px;background:var(--panel2);color:var(--mut);white-space:nowrap}
+.metro.on{background:var(--teal);border-color:var(--teal)}
+.metro.on .st{background:#fff;color:#075e6e}
+.ib{width:42px;height:46px;flex:none;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:21px;font-weight:700}
+.ib svg{width:23px;height:23px}
+.ib:disabled{opacity:.3}
+
+/* Timer-Feld (START wird zum Timer) */
+#timer{position:relative;min-height:110px;flex:none;border-radius:18px;background:var(--panel);border:2px solid var(--line);overflow:hidden}
+#timer > button{position:absolute;inset:0} #run{position:relative}
+#startBtn{border:none;background:var(--green);color:#fff;font-size:48px;font-weight:900;letter-spacing:.06em;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#startBtn small{font-size:14px;font-weight:600;letter-spacing:0;opacity:.9}
+#newBtn{border:none;background:var(--panel2);font-size:22px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#newBtn small{font-size:14px;color:var(--mut);font-weight:600}
+#run{display:flex;align-items:center;gap:10px;padding:8px 12px 10px 16px;min-height:106px}
+#run .tl{flex:1;min-width:0}
+#run .lbl{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;white-space:nowrap}
+#totalVal{font-size:clamp(56px,19vw,86px);font-weight:900;line-height:.95;letter-spacing:-.02em}
+#cycLine{font-size:15px;font-weight:700;color:var(--mut);white-space:nowrap;margin-top:2px}
+#cycLine:empty{display:none}
+#cycLine b{color:var(--txt);font-size:20px;font-variant-numeric:tabular-nums}
+#pauseBtn{flex:none;width:80px;height:80px;border-radius:50%;border:2px solid #3a4656;background:#232c38;display:grid;place-items:center}
+#pauseBtn svg{width:40px;height:40px}
+#pauseBtn.on{background:var(--green);border-color:var(--green)}
+#cycBar{position:absolute;left:0;bottom:0;height:8px;background:var(--blue);transition:width .25s linear}
+#timer.warn{border-color:var(--orange)} #timer.warn #cycBar{background:var(--orange)}
+#timer.due{background:#4a0d17;border-color:var(--red);animation:pulse 1s infinite} #timer.due #cycBar{background:var(--red)} #timer.due #cycLine{color:#fff}
+#timer.rosc #cycLine{color:#bfe8cc}
+#timer.rosc{background:#0b3a1f;border-color:var(--green)} #timer.rosc #cycBar{background:var(--green)}
+#timer.paused #totalVal{color:var(--orange);animation:blink 1s steps(2) infinite}
+
+/* Haupt-Buttons */
+#grid{flex:none;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:clamp(74px,10.5dvh,94px);gap:7px}
+.big{border:none;border-radius:14px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;padding:8px 11px 9px;text-align:left;overflow:hidden;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.big:active{filter:brightness(1.25)}
+.big .bt{display:flex;align-items:center;gap:7px;font-weight:900;font-size:clamp(16px,4.9vw,22px);white-space:nowrap}
+.big .bt svg{width:26px;height:26px;flex:none}
+.big .since{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;font-weight:700;line-height:1.1}
+.big .since b{flex:none;font-size:23px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+.big small{font-size:11.5px;font-weight:700;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bAnalyse{background:var(--blue)}
+#bSchock{background:var(--yellow);color:#1a1300}
+#bAdr{background:var(--red)}
+#bAmio{background:var(--purple)}
+#bRosc{background:var(--green)}
+#bRosc.rearrest{background:#a8122a}
+#bMed{background:var(--teal)} #bMed .bt{font-size:clamp(14px,4.3vw,20px)}
+#bAdr.due{animation:duePulse 1s infinite}
+.flash{animation:flash .45s}
+.off{opacity:.3;pointer-events:none}
+
+/* Beatmung / Airway */
+.sect{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px 6px 6px}
+.sect .sh{font-size:11.5px;font-weight:800;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin:0 4px 4px}
+.pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mid{height:60px;border-radius:11px;border:none;background:#1d4f73;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 4px;text-align:center;min-width:0}
+.mid:active{filter:brightness(1.25)}
+.mid svg{width:24px;height:24px;flex:none}
+.mid .mt{font-weight:900;font-size:clamp(13px,3.9vw,16px);line-height:1.05;display:block;white-space:nowrap}
+.mid small{display:block;font-size:10.5px;font-weight:700;opacity:.85;white-space:nowrap}
+#bITN{background:#2a4a7a} #bIV{background:#1f5e4a}
+
+/* Ereignisfeld */
+#next{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+.ev{display:flex;justify-content:space-between;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:9px;background:var(--panel);
+  border:1px solid var(--line);border-left:4px solid var(--c);font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden}
+.ev b{color:var(--txt);font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.ev.soon{background:#3a2a07;border-color:var(--orange)}
+.ev.due{background:#5a0f1c;border-color:var(--red);color:#fff;animation:pulse 1s infinite}
+.ev.done b{color:var(--mut);font-weight:600}
+#evAnalyse{--c:var(--blue)} #evSchock{--c:var(--yellow)} #evAdr{--c:var(--red)} #evAmio{--c:var(--purple)}
+
+/* Untere Reihe */
+#row3{flex:none;display:grid;grid-template-columns:2fr 1fr;gap:6px}
+.sm{height:52px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+.sm svg{width:22px;height:22px}
+.sm:active{background:var(--panel2)}
+#bEnde{border-color:#6a2a35;color:#ffb3bf}
+
+/* Mini-Protokoll */
+#mini{flex:1;min-height:58px;position:relative;display:flex;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px}
+#miniList{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden}
+.mrow{display:flex;gap:8px;font-size:13.5px;white-space:nowrap;padding:2px 0;flex:none}
+.mrow .tm{color:var(--mut);flex:none}
+.mrow .tx{overflow:hidden;text-overflow:ellipsis}
+.mrow:last-child{font-weight:800}
+.mempty{color:var(--mut);font-size:13px;align-self:center;margin:auto}
+#undoBtn{flex:none;width:72px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:12px;font-weight:800;color:var(--mut)}
+#undoBtn span{display:block;font-size:22px;color:var(--txt)}
+#rstrip{position:absolute;inset:0;border-radius:12px;background:var(--panel2);padding:6px;gap:5px;flex-direction:column;display:none;z-index:2}
+#rstrip.show{display:flex}
+#rstrip .t{font-size:11.5px;color:var(--mut);font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+#rstrip .btns{display:flex;gap:6px;flex:1}
+#rstrip button{flex:1;border-radius:10px;border:1px solid var(--line);background:#2f6fed;font-weight:900;font-size:17px;max-height:64px}
+#rstrip button.x{flex:.6;background:transparent;color:var(--mut)}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translate(-50%,160%);transition:transform .2s;
+  background:#f3f6f9;color:#0a0c10;border-radius:12px;padding:10px 14px;font-weight:800;font-size:15px;z-index:60;max-width:92vw;
+  box-shadow:0 8px 30px rgba(0,0,0,.5);display:flex;gap:12px;align-items:center}
+#toast.show{transform:translate(-50%,0)}
+#toast button{border:none;background:#0a0c10;color:#fff;border-radius:8px;padding:6px 10px;font-weight:800;font-size:13px}
+
+/* Sheets */
+#sheetWrap{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:40}
+#sheetWrap.show{display:flex}
+.sheet{width:100%;max-width:640px;max-height:88dvh;overflow:auto;background:#12171e;border-radius:20px 20px 0 0;border-top:1px solid var(--line);
+  padding:14px 12px calc(env(safe-area-inset-bottom) + 14px)}
+.sheet h2{font-size:19px;font-weight:900;margin:2px 4px 12px;display:flex;justify-content:space-between;align-items:center}
+.sheet h2 button{border:none;background:var(--panel2);border-radius:10px;width:40px;height:40px;font-size:20px}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px} .opt{overflow-wrap:anywhere;hyphens:auto}
+.opts.one{grid-template-columns:1fr}
+.opt{min-height:58px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-weight:800;font-size:16px;text-align:left;padding:8px 12px}
+.opt small{display:block;font-weight:600;font-size:13px;color:var(--mut);margin-top:2px}
+.opt.wide{grid-column:1/-1}
+.opt.hl{background:#173a5c;border-color:#2c6aa5}
+.opt.danger{background:#4a0d17;border-color:var(--red)}
+.opt.ok{background:#0b3a1f;border-color:var(--green)}
+.opt.checked{background:#0b3a1f;border-color:var(--green)}
+.sec{font-size:12px;color:var(--mut);font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:14px 4px 8px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:13px;color:var(--mut);font-weight:700}
+.field input,.field select{height:50px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:18px;padding:0 12px;-webkit-user-select:text;user-select:text}
+.chk{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin-bottom:12px}
+.chk input{width:24px;height:24px}
+.btnrow{display:flex;gap:8px;margin-top:6px}
+.btnrow .opt{flex:1;text-align:center}
+.hint{font-size:13px;color:var(--mut);margin:8px 4px;line-height:1.4}
+
+/* Protokoll-Ansicht */
+#proto{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column}
+#proto.show{display:flex}
+#proto .top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;border-bottom:1px solid var(--line)}
+#proto .top h1{font-size:19px;font-weight:900;flex:1}
+#proto .body{flex:1;overflow:auto;padding:10px 10px 20px;-webkit-user-select:text;user-select:text}
+.sum{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14.5px}
+.sum dt{color:var(--mut)} .sum dd{font-weight:700}
+table.log{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+table.log th{text-align:left;color:var(--mut);font-size:12px;text-transform:uppercase;padding:6px 4px;border-bottom:1px solid var(--line);position:sticky;top:-10px;background:var(--bg)}
+table.log td{padding:8px 4px;border-bottom:1px solid #1d242d;vertical-align:top}
+table.log td.c{white-space:nowrap}
+table.log tr{cursor:pointer}
+.tag{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--line)}
+.actions .opt{text-align:center;min-height:50px;font-size:15px}
+
+@keyframes blink{50%{opacity:.35}}
+@keyframes pulse{50%{background:#7a1323}}
+@keyframes duePulse{50%{filter:brightness(1.45);box-shadow:0 0 0 4px #fff inset}}
+@keyframes flash{0%{filter:brightness(2.2)}100%{filter:none}}
+
+@media (max-height:760px){
+  #timer{min-height:100px} #run{min-height:96px} #totalVal{font-size:clamp(50px,15vw,64px)} #pauseBtn{width:64px;height:64px}
+  #grid{grid-auto-rows:78px} .big{padding:5px 10px 6px} .big .since b{font-size:20px} .big .bt{font-size:17px} .big .bt svg{width:22px;height:22px} .mid{height:54px} .sm{height:44px} .ev{height:27px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="metro" id="metroBtn" aria-label="Metronom"><svg class="i" viewBox="0 0 24 24"><path d="M7 21h10L14.5 3h-5z M12 16l5.5-9.5 M8.2 13h7.6"/></svg><span>Metronom</span><span class="st" id="metroSt">AUS · 110/min</span></button>
+    <button class="ib" id="protoBtn" title="Protokoll" aria-label="Protokoll"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button>
+    <button class="ib" id="resetBtn" title="Zurücksetzen" aria-label="Zurücksetzen"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
+    <button class="ib" id="setBtn" title="Einstellungen" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+
+  <div id="timer">
+    <button id="startBtn">▶ START<small>Timer starten · Reanimation beginnt</small></button>
+    <button id="newBtn"></button>
+    <div id="run">
+      <div class="tl">
+        <div class="lbl">Einsatzzeit · Uhr <span id="clock" class="num"></span></div>
+        <div class="num" id="totalVal">00:00</div>
+        <div id="cycLine"></div>
+      </div>
+      <button id="pauseBtn" aria-label="Pause / Fortsetzen"></button>
+    </div>
+  </div>
+
+  <div id="next">
+    <div class="ev" id="evAnalyse"><span>Analyse</span><b>–</b></div>
+    <div class="ev" id="evSchock"><span>Schock</span><b>–</b></div>
+    <div class="ev" id="evAdr"><span>Adrenalin</span><b>–</b></div>
+    <div class="ev" id="evAmio"><span>Amiodaron</span><b>–</b></div>
+  </div>
+
+  <div id="grid">
+    <button class="big" id="bAnalyse"><span class="bt"><svg class="i" viewBox="0 0 24 24"><path d="M2 12h4l2.5-7 4 14 2.5-7H22"/></svg>ANALYSE</span><span class="since">seit letzter Analyse <b id="sAnalyse">–</b></span><small id="dAnalyse"></small></button>
+    <button class="big" id="bSchock"><span class="bt"><svg class="f" viewBox="0 0 24 24"><path d="M13.5 1.5 4 14h7l-1.5 8.5L20 10h-7z"/></svg>SCHOCK</span><span class="since">seit letztem Schock <b id="sSchock">–</b></span><small id="dSchock"></small></button>
+    <button class="big" id="bAdr"><span class="bt"><svg class="i" viewBox="0 0 24 24"><path d="M18 2l4 4M20 4l-3.5 3.5M15 5l4 4-9.5 9.5H5.5v-4z M5.5 18.5 2 22M9 11l2 2M12 8l2 2"/></svg>ADRENALIN</span><span class="since">seit letzter Gabe <b id="sAdr">–</b></span><small id="dAdr"></small></button>
+    <button class="big" id="bAmio"><span class="bt"><svg class="i" viewBox="0 0 24 24"><path d="M18 2l4 4M20 4l-3.5 3.5M15 5l4 4-9.5 9.5H5.5v-4z M5.5 18.5 2 22M9 11l2 2M12 8l2 2"/></svg>AMIODARON</span><span class="since">seit letzter Gabe <b id="sAmio">–</b></span><small id="dAmio"></small></button>
+    <button class="big" id="bRosc"><span class="bt"><svg class="f" viewBox="0 0 24 24"><path d="M12 21.2S3.4 15.9 2.3 10.6A5.3 5.3 0 0 1 12 6.4a5.3 5.3 0 0 1 9.7 4.2C20.6 15.9 12 21.2 12 21.2z"/></svg><span id="tRosc">ROSC</span></span><span class="since"><span id="lRosc">Spontankreislauf</span> <b id="sRosc"></b></span><small id="dRosc">Zeitmarke ROSC</small></button>
+    <button class="big" id="bMed"><span class="bt"><svg class="i" viewBox="0 0 24 24"><path d="M10 2h4v3.2l-1.1 1.4v1.6L15 10.5V21a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V10.5l2.1-2.3V6.6L10 5.2z M9 14h6"/></svg>MEDIKAMENTE</span><span class="since">sonstige <b></b></span><small id="dMed">Auswahl öffnen</small></button>
+  </div>
+
+  <div class="sect">
+    <div class="sh">Beatmung / Airway · Zugang</div>
+    <div class="pair">
+      <button class="mid" id="bBMV"><svg class="i" viewBox="0 0 24 24"><ellipse cx="7.5" cy="12" rx="5" ry="7.5"/><path d="M12.5 12H16M16 7.5h3a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1-2.5 2.5h-3z M5 9.5c1-1 3-1 4 0"/></svg><span><span class="mt">BMV</span><small id="dBMV">Beutel-Maske</small></span></button>
+      <button class="mid" id="bITN"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="10" width="4.5" height="12" rx="1.2"/><path d="M5.75 10V4.5H9c6 0 10.5 3.2 12.5 9M5 13.5h2M5 16.5h2"/><circle cx="19.6" cy="11.2" r=".6"/></svg><span><span class="mt">Intubation</span><small id="dITN">lang: Details</small></span></button>
+      <button class="mid" id="bIV"><svg class="i" viewBox="0 0 24 24"><path d="M8 2h8v9a4 4 0 0 1-8 0z M10 6h4 M12 15v2.5 M12 17.5c0 2.5 3 2 3 4.5"/></svg><span><span class="mt">Venenzugang</span><small id="dIV">lang: i.o.</small></span></button>
+    </div>
+  </div>
+
+  <div id="row3">
+    <button class="sm" id="bSonst"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Sonstige Maßnahmen</button>
+    <button class="sm" id="bEnde"><svg class="f" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>Ende</button>
+  </div>
+
+  <div id="mini">
+    <div id="miniList"></div>
+    <button id="undoBtn"><span>↶</span>Rück&shy;gängig</button>
+    <div id="rstrip">
+      <div class="t">Rhythmus bei dieser Analyse?</div>
+      <div class="btns">
+        <button data-r="VF">VF</button><button data-r="pVT">pVT</button><button data-r="PEA">PEA</button><button data-r="Asystolie">Asys</button><button class="x" data-r="">✕</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"><span id="toastTxt"></span><button id="toastUndo">Rückgängig</button></div>
+
+<div id="sheetWrap"><div class="sheet" id="sheet"></div></div>
+
+<div id="proto">
+  <div class="top">
+    <button class="ib" id="protoBack" aria-label="Zurück">‹</button>
+    <h1 id="protoTitle">Protokoll</h1>
+    <button class="ib" id="archBtn" title="Archiv" aria-label="Archiv">🗂</button>
+  </div>
+  <div class="body" id="protoBody"></div>
+  <div class="actions">
+    <button class="opt hl" id="pdfShare">PDF teilen</button>
+    <button class="opt" id="pdfSave">PDF speichern</button>
+    <button class="opt" id="txtCopy">Text kopieren</button>
+    <button class="opt" id="csvSave">CSV speichern</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+   Daten & Einstellungen
+   ========================================================= */
+const LS_CUR = 'cpr_current', LS_ARCH = 'cpr_archive', LS_SET = 'cpr_settings';
+const DEF = { cycleSec: 120, prewarn: false, adrInt: 4, adrDose: 1, energy: 150, amio1: 300, amio2: 150,
+              vol: 0.9, vibrate: true, metroRate: 110, overdueRepeat: 20, adrRepeat: 60 };
+let S = Object.assign({}, DEF, load(LS_SET, {}));
+let cur = load(LS_CUR, null);   // laufender Einsatz
+
+const CAT = {
+  start:{n:'Start',c:'#16a34a'}, analyse:{n:'Analyse',c:'#2f6fed'}, rhythmus:{n:'Rhythmus',c:'#5b8def'},
+  schock:{n:'Schock',c:'#f5b400'}, adrenalin:{n:'Adrenalin',c:'#e3344b'}, amiodaron:{n:'Amiodaron',c:'#7c4ddb'},
+  medikament:{n:'Medikament',c:'#0b8fa6'}, airway:{n:'Airway',c:'#38bdf8'}, massnahme:{n:'Maßnahme',c:'#a3a3a3'},
+  ursache:{n:'Ursache',c:'#d4a373'}, rosc:{n:'ROSC',c:'#16a34a'}, rearrest:{n:'Re-Arrest',c:'#a8122a'},
+  ende:{n:'Ende',c:'#f3f6f9'}, system:{n:'System',c:'#6b7280'}, notiz:{n:'Notiz',c:'#a3a3a3'}
+};
+
+function load(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d; }catch{ return d; } }
+function saveCur(){ localStorage.setItem(LS_CUR, JSON.stringify(cur)); }
+function saveSet(){ localStorage.setItem(LS_SET, JSON.stringify(S)); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+const $ = s => document.querySelector(s);
+
+/* =========================================================
+   Zeit-Logik (alles aus Zeitstempeln, überlebt Neuladen)
+   ========================================================= */
+function endEntry(sess = cur){ return sess && sess.entries.find(e => e.cat === 'ende'); }
+function elapsed(){
+  if (!cur) return 0;
+  const end = endEntry(); if (end) return end.el;
+  return cur.accum + (cur.paused ? 0 : Date.now() - cur.runStart);
+}
+function lastOf(cats, sess = cur){
+  if (!sess) return null;
+  const list = Array.isArray(cats) ? cats : [cats];
+  for (let i = sess.entries.length - 1; i >= 0; i--) if (list.includes(sess.entries[i].cat)) return sess.entries[i];
+  return null;
+}
+function countOf(cat, sess = cur){ return sess ? sess.entries.filter(e => e.cat === cat).length : 0; }
+function phase(){
+  if (!cur) return 'idle';
+  if (endEntry()) return 'ended';
+  const r = lastOf(['rosc','rearrest']);
+  return r && r.cat === 'rosc' ? 'rosc' : 'arrest';
+}
+function cycleRef(){ return lastOf(['start','analyse','rearrest']); }
+function mgOf(e){ const m = /(\d+(?:[.,]\d+)?)\s*mg/i.exec(e.detail || ''); return m ? parseFloat(m[1].replace(',', '.')) : 0; }
+
+function fmtDur(ms, forceH){
+  const neg = ms < 0; ms = Math.abs(ms);
+  const t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+  const p = n => String(n).padStart(2, '0');
+  const str = (h || forceH) ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+  return (neg ? '+' : '') + str;
+}
+function fmtShort(ms){ const t = Math.floor(Math.abs(ms)/1000); return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`; }
+function fmtClock(ts){ return new Date(ts).toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function fmtDate(ts){ return new Date(ts).toLocaleDateString('de-DE', {day:'2-digit',month:'2-digit',year:'numeric'}); }
+
+/* =========================================================
+   Einträge
+   ========================================================= */
+function ensureStarted(){
+  if (cur) return;
+  const now = Date.now();
+  cur = { id: uid(), accum: 0, runStart: now, paused: false, entries: [] };
+  cur.entries.push({ id: uid(), ts: now, el: 0, cat: 'start', label: 'Reanimation begonnen', detail: '' });
+  keepAwake(true);
+}
+function addEntry(cat, label, detail = '', opts = {}){
+  if (phase() === 'ended') return null;
+  ensureStarted();
+  const e = { id: uid(), ts: Date.now(), el: elapsed(), cat, label, detail };
+  cur.entries.push(e);
+  saveCur(); renderAll();
+  if (!opts.silent) toast(`✓ ${label}${detail ? ' · ' + detail : ''}`, true);
+  vib(35);
+  return e;
+}
+function undoLast(){
+  if (!cur || !cur.entries.length) return;
+  const e = cur.entries[cur.entries.length - 1];
+  if (e.cat === 'start' && cur.entries.length === 1){ cur = null; localStorage.removeItem(LS_CUR); keepAwake(false); }
+  else {
+    cur.entries.pop();
+    if (e.cat === 'ende'){ keepAwake(true); }
+    saveCur();
+  }
+  hideToast(); renderAll(); toast(`↶ entfernt: ${e.label}`);
+}
+
+/* =========================================================
+   Audio, Vibration, Wake Lock, Metronom
+   ========================================================= */
+let AC = null;
+function ac(){
+  try{
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+  }catch{}
+  return AC;
+}
+document.addEventListener('pointerdown', ac, { passive: true });
+function toneAt(t, freq, dur, type = 'sine', vol = S.vol){
+  const a = ac(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.001), t + 0.01);
+  g.gain.setValueAtTime(Math.max(vol, 0.001), t + dur - 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function tone(freq, dur, delay = 0, type, vol){ const a = ac(); if (a) toneAt(a.currentTime + 0.02 + delay, freq, dur, type, vol); }
+function vib(p){ if (S.vibrate && navigator.vibrate) try{ navigator.vibrate(p); }catch{} }
+const sound = {
+  analyse(){ for (let i = 0; i < 3; i++){ tone(988, .22, i * .5, 'square'); tone(1319, .22, i * .5 + .24, 'square'); } vib([400,150,400,150,400]); },
+  prewarn(){ tone(880, .15, 0, 'square', S.vol * .7); tone(880, .15, .25, 'square', S.vol * .7); vib(200); },
+  adrenalin(){ for (let i = 0; i < 2; i++){ tone(784, .2, i * .9, 'square'); tone(659, .2, i * .9 + .22, 'square'); tone(523, .35, i * .9 + .44, 'square'); } vib([250,120,250,120,600]); }
+};
+
+let wl = null;
+async function keepAwake(on){
+  try{
+    if (on && 'wakeLock' in navigator && !wl){ wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); }
+    if (!on && wl){ await wl.release(); wl = null; }
+  }catch{}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible'){ if (['arrest','rosc'].includes(phase())) keepAwake(true); tick(); }
+});
+
+const metro = { on: false, next: 0, timer: null };
+function metroToggle(force){
+  const on = force ?? !metro.on;
+  if (on === metro.on) return;
+  metro.on = on;
+  if (on){
+    const a = ac(); if (!a){ metro.on = false; return; }
+    metro.next = a.currentTime + 0.08;
+    metro.timer = setInterval(() => {
+      while (metro.next < a.currentTime + 0.12){ toneAt(metro.next, 1500, 0.035, 'square', S.vol * 0.6); metro.next += 60 / S.metroRate; }
+    }, 25);
+  } else { clearInterval(metro.timer); }
+  renderMetro();
+}
+
+/* =========================================================
+   Rendering
+   ========================================================= */
+const alarm = { main: null, pre: null, adr: null, lastRepeat: 0, adrLast: 0, adrFirst: null };
+let rstripTimer = null, rstripEntry = null;
+
+function lastAfterRearrest(cat){
+  const e = lastOf(cat), r = lastOf('rearrest');
+  return e && (!r || e.ts >= r.ts) ? e : null;
+}
+function setEv(id, label, txt, cls = ''){
+  const e = $(id); e.className = 'ev ' + cls;
+  e.querySelector('span').textContent = label; e.querySelector('b').textContent = txt;
+}
+function tick(){
+  const now = Date.now(), el = elapsed(), ph = phase();
+  $('#clock').textContent = new Date(now).toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit'});
+  $('#totalVal').textContent = fmtDur(el);
+  const tm = $('#timer');
+  tm.classList.remove('rosc','paused');
+  if (cur && cur.paused && ph !== 'ended') tm.classList.add('paused');
+  if (ph === 'rosc'){
+    const r = lastOf('rosc'); tm.classList.add('rosc');
+    $('#cycLine').innerHTML = `ROSC seit <b>${fmtShort(el - r.el)}</b> · ${fmtClock(r.ts).slice(0,5)} Uhr`;
+  } else $('#cycLine').innerHTML = (cur && cur.paused && ph === 'arrest') ? 'Timer pausiert' : '';
+
+  // Ereignisfeld: Countdowns erst ab der letzten jeweiligen Maßnahme
+  const act = ph === 'arrest', run = act && !cur.paused, nS = countOf('schock');
+  const cnt = (rem, warn = 10000) => [rem > 0 ? 'in ' + fmtShort(rem) : 'fällig +' + fmtShort(rem), rem <= 0 ? 'due' : rem <= warn ? 'soon' : ''];
+
+  const a = act ? lastAfterRearrest('analyse') : null;
+  if (a){
+    const rem = S.cycleSec * 1000 - (el - a.el), [t, c] = cnt(rem);
+    setEv('#evAnalyse', 'Analyse', t, c);
+    if (run){
+      if (S.prewarn && rem <= 10000 && rem > 0 && alarm.pre !== a.id){ alarm.pre = a.id; sound.prewarn(); }
+      if (rem <= 0 && alarm.main !== a.id){ alarm.main = a.id; alarm.lastRepeat = now; sound.analyse(); }
+      else if (rem <= 0 && S.overdueRepeat > 0 && now - alarm.lastRepeat > S.overdueRepeat * 1000){ alarm.lastRepeat = now; sound.analyse(); }
+    }
+  } else setEv('#evAnalyse', 'Analyse', act ? 'noch keine' : '–', 'done');
+
+  const sh = act ? lastAfterRearrest('schock') : null;
+  if (sh){ const rem = S.cycleSec * 1000 - (el - sh.el); setEv('#evSchock', 'Schock', rem > 0 ? 'in ' + fmtShort(rem) : 'bei Analyse', rem <= 0 ? 'soon' : ''); }
+  else setEv('#evSchock', 'Schock', act ? 'bei VF/pVT' : '–', 'done');
+
+  const la = lastOf('adrenalin');
+  if (!act) setEv('#evAdr', 'Adrenalin', '–', 'done');
+  else if (la){
+    const rem = S.adrInt * 60000 - (el - la.el), [t, c] = cnt(rem, 15000);
+    setEv('#evAdr', 'Adrenalin', t, c);
+    if (run && rem <= 0){
+      if (alarm.adr !== la.id){ alarm.adr = la.id; alarm.adrLast = now; sound.adrenalin(); toast('Adrenalin fällig'); }
+      else if (S.adrRepeat > 0 && now - alarm.adrLast > S.adrRepeat * 1000){ alarm.adrLast = now; sound.adrenalin(); }
+    }
+  } else {
+    const lr = lastOf(['analyse','rhythmus']), nonShock = lr && /PEA|Asystolie/.test(lr.detail);
+    const due = nonShock || nS >= 3;
+    setEv('#evAdr', 'Adrenalin', nonShock ? 'sofort' : nS >= 3 ? 'fällig' : nS > 0 ? 'ab 3. Schock' : '–', due ? 'due' : nS > 0 ? '' : 'done');
+    if (due && run && alarm.adrFirst !== cur.id){ alarm.adrFirst = cur.id; sound.adrenalin(); toast('Adrenalin fällig'); }
+  }
+
+  const nA = countOf('amiodaron');
+  if (!act) setEv('#evAmio', 'Amiodaron', '–', 'done');
+  else if (nA >= 2) setEv('#evAmio', 'Amiodaron', 'max. 2×', 'done');
+  else {
+    const need = nA === 0 ? 3 : 5, dose = nA === 0 ? S.amio1 : S.amio2;
+    if (nS >= need) setEv('#evAmio', `Amio ${dose}`, 'fällig', 'due');
+    else setEv('#evAmio', `Amio ${dose}`, nS > 0 || nA > 0 ? `ab ${need}. Schock` : 'bei VF/pVT', nS > 0 || nA > 0 ? '' : 'done');
+  }
+
+  // "seit letzter …"-Zeiten
+  const since = (id, cat) => { const e = lastOf(cat); $(id).textContent = (e && ph !== 'idle') ? fmtShort(el - e.el) : '–'; };
+  since('#sAnalyse', 'analyse'); since('#sSchock', 'schock'); since('#sAdr', 'adrenalin'); since('#sAmio', 'amiodaron');
+  $('#sRosc').textContent = ph === 'rosc' ? fmtShort(el - lastOf('rosc').el) : '';
+  $('#bAdr').classList.toggle('due', !!(act && la && el - la.el >= S.adrInt * 60000));
+}
+
+function renderMetro(){
+  $('#metroBtn').classList.toggle('on', metro.on);
+  $('#metroSt').textContent = `${metro.on ? 'AN' : 'AUS'} ${S.metroRate}`;
+}
+
+function renderAll(){
+  const ph = phase();
+  $('#startBtn').style.display = ph === 'idle' ? '' : 'none';
+  $('#newBtn').style.display = ph === 'ended' ? '' : 'none';
+  $('#run').style.display = (ph === 'arrest' || ph === 'rosc') ? '' : 'none';
+  if (ph === 'ended'){ const e = endEntry(); $('#newBtn').innerHTML = `Beendet · ${fmtDur(e.el)} min<small>${esc(e.detail)} · tippen für neuen Einsatz</small>`; }
+  if (ph !== 'arrest' && ph !== 'rosc') hideRstrip();
+
+  $('#pauseBtn').innerHTML = (cur && cur.paused)
+    ? '<svg class="f" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'
+    : '<svg class="f" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+  $('#pauseBtn').classList.toggle('on', !!(cur && cur.paused));
+
+  ['#next','#grid','.sect','#row3'].forEach(s => $(s).classList.toggle('off', ph === 'ended'));
+
+  const nS = countOf('schock'), nAdr = countOf('adrenalin'), nAm = countOf('amiodaron');
+  const lr = lastOf(['analyse','rhythmus']);
+  $('#dAnalyse').textContent = lr && lr.detail ? `${countOf('analyse')}× · zuletzt ${lr.detail}` : (countOf('analyse') ? `${countOf('analyse')}×` : `startet ${fmtShort(S.cycleSec*1000)}-Zyklus`);
+  $('#dSchock').textContent = nS === 0 ? 'noch kein Schock' : nS === 1 ? '1 Schock abgegeben' : `${nS} Schocks abgegeben`;
+  const sumAdr = cur ? cur.entries.filter(e => e.cat === 'adrenalin').reduce((a, e) => a + mgOf(e), 0) : 0;
+  $('#dAdr').textContent = nAdr ? `${nAdr}× · gesamt ${fmtNum(sumAdr)} mg` : `${fmtNum(S.adrDose)} mg · Ton nach ${fmtNum(S.adrInt)} min`;
+  const sumAm = cur ? cur.entries.filter(e => e.cat === 'amiodaron').reduce((a, e) => a + mgOf(e), 0) : 0;
+  $('#dAmio').textContent = nAm >= 2 ? `max. erreicht · ${fmtNum(sumAm)} mg` : nAm ? `${nAm}× · nächste ${nextAmio()} mg` : `${S.amio1} mg · ab 3. Schock`;
+  const rosc = ph === 'rosc';
+  $('#bRosc').classList.toggle('rearrest', rosc);
+  $('#tRosc').textContent = rosc ? 'RE-ARREST' : 'ROSC';
+  $('#lRosc').textContent = rosc ? 'seit ROSC' : 'Spontankreislauf';
+  $('#dRosc').textContent = rosc ? 'erneuter Kreislaufstillstand' : 'Zeitmarke ROSC';
+  const lm = lastOf('medikament');
+  $('#dMed').textContent = lm ? `zuletzt ${lm.label} · ${fmtClock(lm.ts).slice(0,5)}` : 'Auswahl öffnen';
+  const lb = cur && [...cur.entries].reverse().find(e => e.label.startsWith('BMV'));
+  const li = cur && [...cur.entries].reverse().find(e => /Intubation|ITN/.test(e.label) && !/frustran/.test(e.label));
+  $('#dBMV').textContent = lb ? `✓ ${fmtClock(lb.ts)}` : 'Beutel-Maske';
+  $('#dITN').textContent = li ? `✓ ${fmtClock(li.ts)}` : 'lang: Details';
+  const lv = cur && [...cur.entries].reverse().find(e => /Venenzugang|i\.o\. Zugang/.test(e.label));
+  $('#dIV').textContent = lv ? `✓ ${lv.label.startsWith('i.o') ? 'i.o. ' : ''}${fmtClock(lv.ts).slice(0,5)}` : 'lang: i.o.';
+  renderMetro();
+
+  // Mini-Protokoll
+  const ml = $('#miniList');
+  if (!cur){ ml.innerHTML = '<div class="mempty">Noch keine Einträge – START drücken oder direkt eine Maßnahme wählen.</div>'; }
+  else {
+    ml.innerHTML = '';
+    cur.entries.slice(-8).forEach(e => {
+      const d = document.createElement('div'); d.className = 'mrow';
+      d.innerHTML = `<span class="tm num">${fmtClock(e.ts)}</span><span class="tx"><span class="tag" style="background:${CAT[e.cat]?.c||'#888'}"></span>${esc(e.label)}${e.detail ? ' · ' + esc(e.detail) : ''}</span>`;
+      d.onclick = () => editEntry(cur, e.id);
+      ml.appendChild(d);
+    });
+  }
+  $('#undoBtn').disabled = !cur;
+  tick();
+}
+function fmtNum(n){ return String(Math.round(n * 100) / 100).replace('.', ','); }
+function nextAmio(){ return countOf('amiodaron') === 0 ? S.amio1 : S.amio2; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function flash(el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+
+/* Toast */
+let toastT = null;
+function toast(msg, withUndo){
+  $('#toastTxt').textContent = msg;
+  $('#toastUndo').style.display = withUndo ? '' : 'none';
+  $('#toast').classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(hideToast, 2600);
+}
+function hideToast(){ $('#toast').classList.remove('show'); }
+$('#toastUndo').onclick = undoLast;
+
+/* =========================================================
+   Tasten: kurzer Tipp / langer Druck
+   ========================================================= */
+function bindPress(el, onTap, onLong){
+  let t = null, long = false, down = false;
+  el.addEventListener('pointerdown', () => {
+    down = true; long = false;
+    if (onLong) t = setTimeout(() => { long = true; vib(30); onLong(); }, 550);
+  });
+  el.addEventListener('pointerup', () => { clearTimeout(t); if (down && !long){ flash(el); onTap(); } down = false; });
+  el.addEventListener('pointercancel', () => { clearTimeout(t); down = false; });
+  el.addEventListener('pointerleave', () => { clearTimeout(t); down = false; });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); onTap(); } });
+}
+
+/* =========================================================
+   Haupt-Aktionen
+   ========================================================= */
+$('#startBtn').onclick = () => { ac(); ensureStarted(); saveCur(); renderAll(); toast('▶ Reanimation gestartet'); vib(60); };
+$('#newBtn').onclick = () => confirmSheet('Neuer Einsatz?', 'Das abgeschlossene Protokoll liegt im Archiv.', 'Neuer Einsatz', () => {
+  archiveSave(cur); cur = null; localStorage.removeItem(LS_CUR); renderAll();
+});
+
+bindPress($('#bAnalyse'), () => {
+  if (phase() === 'rosc'){ toast('Bei ROSC: erst „RE-ARREST“ drücken'); return; }
+  const e = addEntry('analyse', 'Analyse');
+  if (e) showRstrip(e);
+});
+bindPress($('#bSchock'), () => addEntry('schock', `Schock ${countOf('schock') + 1}`));
+bindPress($('#bAdr'), () => addEntry('adrenalin', 'Adrenalin', `${fmtNum(S.adrDose)} mg`), () => doseSheet('adrenalin','Adrenalin',[0.5,1]));
+bindPress($('#bAmio'), () => {
+  if (countOf('amiodaron') >= 2){
+    confirmSheet('Amiodaron: Maximum erreicht', 'Laut ERC-Leitlinie maximal 2 Gaben (300 mg nach dem 3. Schock, 150 mg nach dem 5. Schock). Trotzdem eine weitere Gabe dokumentieren?',
+      'Trotzdem dokumentieren', () => addEntry('amiodaron', 'Amiodaron', `${S.amio2} mg`), true);
+    return;
+  }
+  addEntry('amiodaron', 'Amiodaron', `${nextAmio()} mg`);
+}, () => doseSheet('amiodaron','Amiodaron',[300,150]));
+bindPress($('#bRosc'), () => {
+  if (phase() === 'rosc') addEntry('rearrest', 'Re-Arrest', 'erneuter Kreislaufstillstand');
+  else addEntry('rosc', 'ROSC');
+});
+bindPress($('#bMed'), medSheet);
+bindPress($('#bBMV'), () => addEntry('airway', 'BMV', 'Beutel-Masken-Beatmung'));
+bindPress($('#bITN'), () => addEntry('airway', 'Intubation (ITN)'), itnSheet);
+bindPress($('#bIV'), () => addEntry('massnahme', 'Venenzugang'), () => optSheet('Zugang', [
+  { l: 'Venenzugang', small: 'i.v.', cat: 'massnahme' }, { l: 'i.o. Zugang', small: 'intraossär', cat: 'massnahme' }]));
+$('#bSonst').onclick = sonstSheet;
+$('#bEnde').onclick = endSheet;
+$('#undoBtn').onclick = undoLast;
+
+$('#pauseBtn').onclick = () => {
+  if (!cur || endEntry()) return;
+  const now = Date.now();
+  if (cur.paused){ cur.runStart = now; cur.paused = false; addEntry('system', 'Timer fortgesetzt', '', {silent:true}); }
+  else { cur.accum += now - cur.runStart; cur.paused = true; addEntry('system', 'Timer pausiert', '', {silent:true}); }
+  saveCur(); renderAll();
+};
+$('#resetBtn').onclick = () => {
+  if (!cur) return;
+  confirmSheet('Einsatz zurücksetzen?', 'Timer und Anzeige werden geleert. Das bisherige Protokoll wird vorher im Archiv gespeichert.', 'Zurücksetzen', () => {
+    archiveSave(cur); cur = null; localStorage.removeItem(LS_CUR); metroToggle(false); keepAwake(false); renderAll(); toast('Zurückgesetzt · Protokoll im Archiv');
+  }, true);
+};
+bindPress($('#metroBtn'), () => metroToggle(), () => optSheet('Metronom-Frequenz', [100,105,110,115,120].map(r => ({
+  l: `${r} / min`, cls: r === S.metroRate ? 'hl' : '', fn: () => { S.metroRate = r; saveSet(); closeSheet(); renderMetro(); }
+}))));
+$('#protoBtn').onclick = () => openProto(cur);
+$('#setBtn').onclick = settingsSheet;
+
+/* Rhythmus-Schnellauswahl nach Analyse (blockiert nichts) */
+function showRstrip(e){
+  rstripEntry = e; $('#rstrip').classList.add('show');
+  clearTimeout(rstripTimer); rstripTimer = setTimeout(hideRstrip, 15000);
+}
+function hideRstrip(){ $('#rstrip').classList.remove('show'); rstripEntry = null; clearTimeout(rstripTimer); }
+document.querySelectorAll('#rstrip button').forEach(b => b.onclick = () => {
+  const r = b.dataset.r;
+  if (r && rstripEntry && cur){
+    const e = cur.entries.find(x => x.id === rstripEntry.id);
+    if (e){ e.detail = r; saveCur(); renderAll(); toast(`✓ Analyse · ${r}`); vib(35); }
+  }
+  hideRstrip();
+});
+
+/* =========================================================
+   Sheets (Untermenüs)
+   ========================================================= */
+function openSheet(title, html, bind){
+  $('#sheet').innerHTML = `<h2><span>${title}</span><button data-close aria-label="Schließen">✕</button></h2>${html}`;
+  $('#sheetWrap').classList.add('show');
+  $('#sheet').querySelector('[data-close]').onclick = closeSheet;
+  bind && bind($('#sheet'));
+}
+function closeSheet(){ $('#sheetWrap').classList.remove('show'); $('#sheet').innerHTML = ''; }
+$('#sheetWrap').addEventListener('click', e => { if (e.target.id === 'sheetWrap') closeSheet(); });
+
+/* Liste von Optionen: [{l:Label, d:Detail, cat, small, cls, fn}] */
+function optSheet(title, items, cols = 2){
+  const html = `<div class="opts${cols === 1 ? ' one' : ''}">` + items.map((it, i) =>
+    it.sec ? `<div class="sec wide" style="grid-column:1/-1">${it.sec}</div>`
+           : `<button class="opt ${it.cls || ''}" data-i="${i}">${esc(it.l)}${it.small ? `<small>${esc(it.small)}</small>` : ''}</button>`).join('') + '</div>';
+  openSheet(title, html, sh => sh.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+    const it = items[+b.dataset.i];
+    if (it.fn) it.fn(); else { closeSheet(); addEntry(it.cat, it.l, it.d || ''); }
+  }));
+}
+
+function formSheet(title, fields, okLabel, onOk, extraBtn){
+  const html = fields.map((f, i) => `<div class="field"><label>${f.label}</label>
+      <input data-f="${i}" type="${f.type || 'text'}" ${f.step ? `step="${f.step}"` : ''} ${f.mode ? `inputmode="${f.mode}"` : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.ph || '')}"></div>`).join('')
+    + `<div class="btnrow">${extraBtn ? `<button class="opt danger" data-x>${extraBtn.label}</button>` : ''}<button class="opt ok" data-ok>${okLabel}</button></div>`;
+  openSheet(title, html, sh => {
+    const first = sh.querySelector('[data-f]'); if (first && fields[0].focus !== false) setTimeout(() => first.focus(), 80);
+    sh.querySelector('[data-ok]').onclick = () => { const vals = [...sh.querySelectorAll('[data-f]')].map(i => i.value.trim()); closeSheet(); onOk(vals); };
+    if (extraBtn) sh.querySelector('[data-x]').onclick = () => { closeSheet(); extraBtn.fn(); };
+  });
+}
+function confirmSheet(title, text, okLabel, onOk, danger){
+  openSheet(title, `<p class="hint" style="font-size:15px">${text}</p><div class="btnrow"><button class="opt" data-no>Abbrechen</button><button class="opt ${danger ? 'danger' : 'ok'}" data-ok>${okLabel}</button></div>`,
+    sh => { sh.querySelector('[data-no]').onclick = closeSheet; sh.querySelector('[data-ok]').onclick = () => { closeSheet(); onOk(); }; });
+}
+
+function doseSheet(cat, name, doses){
+  const items = doses.map(d => ({ l: `${fmtNum(d)} mg`, fn: () => { closeSheet(); addEntry(cat, name, `${fmtNum(d)} mg`); } }));
+  items.push({ l: 'Andere Dosis …', cls: 'wide', fn: () => formSheet(name, [{label:'Dosis (mit Einheit)', value:'mg', ph:'z. B. 0,5 mg'}], 'Dokumentieren', ([v]) => { if (v) addEntry(cat, name, v); }) });
+  optSheet(`${name} – Dosis`, items);
+}
+
+function medSheet(){
+  const m = (l, d, small) => ({ l, d, small: small || d, cat: 'medikament' });
+  optSheet('Sonstige Medikamente', [
+    {sec: 'Reanimation'},
+    m('Lidocain', '100 mg'), m('Calciumgluconat', '30 ml'),
+    m('Magnesium', '2 g'), m('Glukose 33 %', ''),
+    m('Atropin', '0,5 mg'), m('Lyse (Metalyse)', 'gewichtsadaptiert'),
+    {sec: 'Volumen'},
+    m('Kristalloide Infusion', '500 ml'), m('Gelofusin', '500 ml'),
+    {sec: 'Vasopressoren'},
+    m('Noradrenalin Push-Dose', ''), m('Noradrenalin Perfusor', ''),
+    {sec: 'Post-ROSC / Narkose'},
+    m('Ketamin', ''), m('Midazolam', ''), m('Fentanyl', ''), m('Rocuronium', ''), m('Noradrenalin Push-Dose', ''),
+    { l: 'Freitext …', cls: 'wide hl', fn: () => formSheet('Medikament', [{label:'Medikament'}, {label:'Dosis / Weg', focus:false}], 'Dokumentieren', ([n, d]) => { if (n) addEntry('medikament', n, d); }) }
+  ]);
+}
+
+function airwaySheetUnused(){
+  const a = (l, d, small) => ({ l, d, small, cat: 'airway' });
+  const nVers = cur ? cur.entries.filter(e => e.cat === 'airway' && /Intubationsversuch/.test(e.label)).length : 0;
+  optSheet('Airway Management', [
+    a('Beutel-Masken-Beatmung'), a('Guedel / Wendl'),
+    a('Larynxmaske'), a('Larynxtubus'),
+    a('Endotracheale Intubation', '', 'direkt'), a('Videolaryngoskopie', '', 'Intubation mit VL'),
+    a('Intubationsversuch frustran', `Versuch ${nVers + 1}`), a('Kapnographie: Tubuslage bestätigt'),
+    { l: 'etCO₂-Wert …', small: 'mmHg', fn: () => formSheet('etCO₂', [{label:'etCO₂ in mmHg', type:'number', mode:'numeric'}], 'Dokumentieren', ([v]) => { if (v) addEntry('airway', 'etCO₂', `${v} mmHg`); }) },
+    a('Absaugen'), a('Beatmungsgerät angeschlossen'), a('Koniotomie'),
+    { l: 'Freitext …', cls: 'wide', fn: () => formSheet('Airway', [{label:'Maßnahme'}], 'Dokumentieren', ([v]) => { if (v) addEntry('airway', v); }) }
+  ]);
+}
+
+function rhythmSheet(){
+  const items = ['VF','pVT','PEA','Asystolie','Organisierter Rhythmus','Sinusrhythmus','Bradykardie','Unklar'].map(x => ({ l: x, fn: () => { closeSheet(); addEntry('rhythmus', 'Rhythmus', x); } }));
+  optSheet('Rhythmus dokumentieren', items);
+}
+
+const HITS = ['Hypoxie','Hypovolämie','Hypo-/Hyperkaliämie, metabolisch','Hypothermie','Herzbeuteltamponade','Intoxikation','Thrombose (kardial/pulmonal)','Spannungspneumothorax'];
+function hitsSheet(){
+  const done = new Set(cur ? cur.entries.filter(e => e.cat === 'ursache').map(e => e.detail) : []);
+  optSheet('Reversible Ursachen (4 H / HITS)', [
+    {sec: '4 H'}, ...HITS.slice(0,4).map(h => ({ l: h, small: done.has(h) ? '✓ dokumentiert' : 'tippen = geprüft', cls: done.has(h) ? 'checked' : '', fn: () => { addEntry('ursache', 'Ursache geprüft', h); hitsSheet(); } })),
+    {sec: 'HITS'}, ...HITS.slice(4).map(h => ({ l: h, small: done.has(h) ? '✓ dokumentiert' : 'tippen = geprüft', cls: done.has(h) ? 'checked' : '', fn: () => { addEntry('ursache', 'Ursache geprüft', h); hitsSheet(); } }))
+  ]);
+}
+
+function itnSheet(){
+  const a = (l, d, small) => ({ l, d, small, cat: 'airway' });
+  const nVers = cur ? cur.entries.filter(e => /frustran/.test(e.label)).length : 0;
+  optSheet('Intubation – Details', [
+    a('Intubation (ITN)', 'direkte Laryngoskopie'), a('Intubation (ITN)', 'Videolaryngoskop', 'Videolaryngoskop'),
+    a('Intubationsversuch frustran', `Versuch ${nVers + 1}`), a('Tubuslage per Kapnographie bestätigt'),
+  ]);
+}
+
+function sonstSheet(){
+  const m = (l, d, small, cat = 'massnahme') => ({ l, d, small, cat });
+  optSheet('Sonstige Maßnahmen', [
+    {sec: 'Zugang'},
+    { l: 'i.o. Zugang', small: 'intraossär', cls: 'hl', cat: 'massnahme' },
+    { l: 'Rhythmus …', small: 'VF, PEA, Asystolie …', fn: rhythmSheet },
+    {sec: 'Atemweg'},
+    m('SGA', 'Larynxmaske', 'Larynxmaske', 'airway'), m('SGA', 'Larynxtubus', 'Larynxtubus', 'airway'),
+    m('Koniotomie', '', '', 'airway'), m('Guedel / Wendl', '', '', 'airway'),
+    m('Absaugen', '', '', 'airway'), m('Beatmungsgerät angeschlossen', '', '', 'airway'),
+    { l: 'etCO₂-Wert …', small: 'mmHg', fn: () => formSheet('etCO₂', [{label:'etCO₂ in mmHg', type:'number', mode:'numeric'}], 'Dokumentieren', ([v]) => { if (v) addEntry('airway', 'etCO₂', `${v} mmHg`); }) },
+    {sec: 'Reanimation'},
+    m('Mechanische Reanimationshilfe'), m('Wechsel Thoraxkompression'),
+    m('Defi-Pads geklebt'), m('Sonografie / POCUS'),
+    m('Thoraxentlastung', '', 'z. B. Nadel / Minithorakotomie'),
+    { l: '4 H / HITS prüfen', small: 'Checkliste', fn: hitsSheet },
+    { l: 'CPR vor Eintreffen …', small: 'Laien-/Ersthelfer-CPR', fn: () => formSheet('CPR vor Eintreffen', [{label:'seit ca. Minuten', type:'number', mode:'numeric'}], 'Dokumentieren', ([v]) => {
+        const n = parseInt(v, 10); if (!n) return; const t = new Date(Date.now() - n * 60000);
+        addEntry('massnahme', 'CPR vor Eintreffen', `seit ca. ${n} min (ab ca. ${fmtClock(t).slice(0,5)} Uhr)`); }) },
+    {sec: 'Ablauf'},
+    m('Notarzt eingetroffen'), m('Weitere Kräfte eingetroffen'),
+    m('Angehörige informiert'), m('Transport begonnen'),
+    { l: 'Freitext / Notiz …', cls: 'wide', fn: () => formSheet('Notiz', [{label:'Text'}], 'Dokumentieren', ([v]) => { if (v) addEntry('notiz', v); }) }
+  ]);
+}
+
+function endSheet(){
+  const fin = (d) => () => {
+    closeSheet();
+    addEntry('ende', 'Reanimation beendet', d);
+    metroToggle(false); keepAwake(false); archiveSave(cur); renderAll(); openProto(cur);
+  };
+  optSheet('Reanimation beenden', [
+    { l: 'ROSC – Transport', small: 'Patient mit Spontankreislauf', cls: 'ok', fn: fin('ROSC – Transport') },
+    { l: 'Abbruch – Tod festgestellt', cls: 'danger', fn: fin('Abbruch – Tod festgestellt') },
+    { l: 'Übergabe / laufende Reanimation', small: 'z. B. Transport unter CPR', fn: fin('Übergabe unter laufender Reanimation') },
+    { l: 'Abbrechen', fn: closeSheet }
+  ], 1);
+}
+
+function settingsSheet(){
+  const f = (k, label, extra = '') => `<div class="field"><label>${label}</label><input data-k="${k}" type="number" inputmode="decimal" value="${S[k]}" ${extra}></div>`;
+  openSheet('Einstellungen', `
+    ${f('cycleSec','Zykluslänge (Sekunden)','step="10" min="30"')}
+    <label class="chk"><input type="checkbox" data-c="prewarn" ${S.prewarn ? 'checked' : ''}> Vorwarnung 10 s vor Analyse</label>
+    ${f('overdueRepeat','Signal wiederholen, solange Analyse fällig (alle … s, 0 = aus)')}
+    ${f('adrInt','Adrenalin-Hinweis nach (Minuten)','step="0.5"')}
+    ${f('adrRepeat','Adrenalin-Ton wiederholen, solange fällig (alle … s, 0 = aus)')}
+    ${f('adrDose','Adrenalin-Standarddosis (mg)','step="0.1"')}
+    ${f('amio1','Amiodaron 1. Gabe (mg)')}
+    ${f('amio2','Amiodaron 2. Gabe (mg)')}
+    ${f('metroRate','Metronom (pro Minute, 100–120)','min="80" max="140"')}
+    <div class="field"><label>Lautstärke</label><input data-k="vol" type="range" min="0.1" max="1" step="0.05" value="${S.vol}" style="padding:0"></div>
+    <label class="chk"><input type="checkbox" data-c="vibrate" ${S.vibrate ? 'checked' : ''}> Vibration bei Signalen</label>
+    <div class="btnrow"><button class="opt" data-test>Ton Analyse</button><button class="opt" data-test2>Ton Adrenalin</button></div>
+    <div class="btnrow"><button class="opt" data-def>Standard</button><button class="opt ok" data-ok>Speichern</button></div>
+    <p class="hint">Tipp: Medienlautstärke am Handy hochstellen, die Töne laufen darüber. Der Bildschirm bleibt während einer Reanimation an.<br>
+    Zum Installieren: in Chrome ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“. Alle Daten bleiben nur auf diesem Gerät.</p>`,
+    sh => {
+      const read = () => {
+        sh.querySelectorAll('[data-k]').forEach(i => { const v = parseFloat(String(i.value).replace(',', '.')); if (!isNaN(v)) S[i.dataset.k] = v; });
+        sh.querySelectorAll('[data-c]').forEach(i => S[i.dataset.c] = i.checked);
+      };
+      sh.querySelector('[data-test]').onclick = () => { read(); sound.analyse(); };
+      sh.querySelector('[data-test2]').onclick = () => { read(); sound.adrenalin(); };
+      sh.querySelector('[data-def]').onclick = () => { S = Object.assign({}, DEF); saveSet(); closeSheet(); renderAll(); toast('Standardwerte geladen'); };
+      sh.querySelector('[data-ok]').onclick = () => { read(); S.cycleSec = Math.max(30, S.cycleSec); saveSet(); closeSheet(); renderAll(); toast('Gespeichert'); };
+    });
+}
+
+/* Eintrag bearbeiten */
+function editEntry(sess, id){
+  const e = sess.entries.find(x => x.id === id); if (!e) return;
+  formSheet(`Eintrag bearbeiten · ${CAT[e.cat]?.n || ''}`, [
+    {label: 'Uhrzeit', type: 'time', step: 1, value: fmtClock(e.ts), focus: false},
+    {label: 'Maßnahme', value: e.label, focus: false},
+    {label: 'Details / Dosis', value: e.detail, focus: false}
+  ], 'Speichern', ([t, l, d]) => {
+    const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
+    if (m){
+      const nd = new Date(e.ts); nd.setHours(+m[1], +m[2], +(m[3] || 0), 0);
+      let nts = nd.getTime();
+      if (nts - e.ts > 12 * 3600e3) nts -= 24 * 3600e3; else if (e.ts - nts > 12 * 3600e3) nts += 24 * 3600e3;
+      const delta = nts - e.ts; e.ts = nts; e.el = Math.max(0, e.el + delta);
+      sess.entries.sort((a, b) => a.ts - b.ts);
+    }
+    if (l) e.label = l; e.detail = d;
+    persist(sess); refreshViews(sess);
+  }, { label: 'Löschen', fn: () => confirmSheet('Eintrag löschen?', `${esc(e.label)} ${esc(e.detail)} – ${fmtClock(e.ts)}`, 'Löschen', () => {
+      sess.entries = sess.entries.filter(x => x.id !== id);
+      if (cur && sess.id === cur.id && !sess.entries.length){ cur = null; localStorage.removeItem(LS_CUR); }
+      persist(sess); refreshViews(sess);
+    }, true) });
+}
+function persist(sess){
+  if (cur && sess.id === cur.id){ cur = sess; saveCur(); }
+  const arr = load(LS_ARCH, []); const i = arr.findIndex(a => a.id === sess.id);
+  if (i >= 0){ arr[i] = sess; localStorage.setItem(LS_ARCH, JSON.stringify(arr)); }
+}
+function refreshViews(sess){ renderAll(); if ($('#proto').classList.contains('show')) openProto(sess); }
+
+/* =========================================================
+   Archiv
+   ========================================================= */
+function archiveSave(sess){
+  if (!sess || !sess.entries.length) return;
+  const arr = load(LS_ARCH, []).filter(a => a.id !== sess.id);
+  arr.unshift(JSON.parse(JSON.stringify(sess)));
+  localStorage.setItem(LS_ARCH, JSON.stringify(arr.slice(0, 50)));
+}
+function archiveSheet(){
+  const arr = load(LS_ARCH, []);
+  if (!arr.length){ openSheet('Archiv', '<p class="hint">Noch keine abgeschlossenen Einsätze gespeichert.</p>'); return; }
+  const html = '<div class="opts one">' + arr.map((s, i) => {
+    const sm = summarize(s);
+    return `<div style="display:flex;gap:8px"><button class="opt" style="flex:1" data-o="${i}">${sm.date} · ${sm.beginClock.slice(0,5)} Uhr<small>${sm.duration} · ${esc(sm.outcome)}</small></button>
+      <button class="opt danger" style="width:58px;text-align:center" data-d="${i}">🗑</button></div>`;
+  }).join('') + '</div>';
+  openSheet('Archiv (nur auf diesem Gerät)', html, sh => {
+    sh.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { closeSheet(); openProto(arr[+b.dataset.o]); });
+    sh.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+      const s = arr[+b.dataset.d];
+      confirmSheet('Einsatz löschen?', `Protokoll vom ${summarize(s).date} wird endgültig von diesem Gerät gelöscht.`, 'Löschen', () => {
+        localStorage.setItem(LS_ARCH, JSON.stringify(load(LS_ARCH, []).filter(a => a.id !== s.id))); archiveSheet();
+      }, true);
+    });
+  });
+}
+
+/* =========================================================
+   Protokoll & Zusammenfassung
+   ========================================================= */
+let protoSess = null;
+function summarize(s){
+  const E = s.entries, start = E.find(e => e.cat === 'start') || E[0], end = E.find(e => e.cat === 'ende');
+  const isCur = cur && s.id === cur.id;
+  const durMs = end ? end.el : (isCur ? elapsed() : (E[E.length - 1]?.el || 0));
+  const sum = cat => E.filter(e => e.cat === cat).reduce((a, e) => a + mgOf(e), 0);
+  const shocks = E.filter(e => e.cat === 'schock');
+  const rosc = E.find(e => e.cat === 'rosc');
+  const air = [...new Set(E.filter(e => e.cat === 'airway' && !/etCO|Versuch/.test(e.label)).map(e => e.label))];
+  const zug = [...new Set(E.filter(e => /Venenzugang|i\.o\. Zugang/.test(e.label)).map(e => e.label))];
+  return {
+    date: fmtDate(start.ts), beginClock: fmtClock(start.ts), endClock: end ? fmtClock(end.ts) : '–',
+    duration: fmtDur(durMs) + ' min', shocks: String(shocks.length),
+    adr: `${E.filter(e => e.cat === 'adrenalin').length}× · gesamt ${fmtNum(sum('adrenalin'))} mg`,
+    amio: `${E.filter(e => e.cat === 'amiodaron').length}× · gesamt ${fmtNum(sum('amiodaron'))} mg`,
+    rosc: rosc ? `${fmtClock(rosc.ts)} (nach ${fmtDur(rosc.el)} min)` : 'nein',
+    airway: air.join(', ') || '–', access: zug.join(', ') || '–',
+    outcome: end ? end.detail : (isCur ? 'läuft' : 'nicht abgeschlossen'), ended: !!end
+  };
+}
+function summaryRows(sm){
+  return [['Datum', sm.date], ['Beginn', sm.beginClock], ['Ende', sm.endClock], ['Dauer', sm.duration], ['Schocks', sm.shocks],
+          ['Adrenalin', sm.adr], ['Amiodaron', sm.amio], ['Erster ROSC', sm.rosc], ['Atemweg', sm.airway], ['Zugang', sm.access], ['Ergebnis', sm.outcome]];
+}
+function openProto(sess){
+  protoSess = sess;
+  $('#proto').classList.add('show');
+  const body = $('#protoBody');
+  if (!sess || !sess.entries.length){
+    $('#protoTitle').textContent = 'Protokoll';
+    body.innerHTML = '<p class="hint" style="font-size:15px">Noch kein Einsatz. Ältere Einsätze findest du im Archiv (Ordner-Symbol oben rechts).</p>';
+    return;
+  }
+  const sm = summarize(sess);
+  $('#protoTitle').textContent = `Protokoll ${sm.date}`;
+  body.innerHTML = `<dl class="sum">${summaryRows(sm).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <table class="log"><thead><tr><th>Uhrzeit</th><th>Laufzeit</th><th>Maßnahme</th></tr></thead><tbody>
+    ${sess.entries.map(e => `<tr data-id="${e.id}"><td class="c num">${fmtClock(e.ts)}</td><td class="c num">${fmtDur(e.el)}</td>
+      <td><span class="tag" style="background:${CAT[e.cat]?.c || '#888'}"></span><b>${esc(e.label)}</b>${e.detail ? ' · ' + esc(e.detail) : ''}</td></tr>`).join('')}
+    </tbody></table><p class="hint">Eintrag antippen, um Uhrzeit oder Inhalt zu korrigieren.</p>`;
+  body.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => editEntry(sess, tr.dataset.id));
+}
+$('#protoBack').onclick = () => $('#proto').classList.remove('show');
+$('#archBtn').onclick = archiveSheet;
+
+function fileStamp(s){ const d = new Date((s.entries[0] || {ts: Date.now()}).ts); const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
+
+function protoText(s){
+  const sm = summarize(s);
+  return ['REANIMATIONSPROTOKOLL', ...summaryRows(sm).map(([k, v]) => `${k}: ${v}`), '',
+    'Uhrzeit   Laufzeit  Maßnahme',
+    ...s.entries.map(e => `${fmtClock(e.ts)}  ${fmtDur(e.el).padStart(7)}  ${e.label}${e.detail ? ' – ' + e.detail : ''}`)].join('\n');
+}
+function protoCSV(s){
+  const q = v => `"${String(v).replace(/"/g, '""')}"`;
+  return '﻿' + ['Datum;Uhrzeit;Laufzeit;Kategorie;Maßnahme;Details',
+    ...s.entries.map(e => [fmtDate(e.ts), fmtClock(e.ts), fmtDur(e.el, true), CAT[e.cat]?.n || e.cat, e.label, e.detail].map(q).join(';'))].join('\r\n');
+}
+function download(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+async function shareOrDownload(blob, name, title){
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })){
+    try{ await navigator.share({ files: [file], title }); return; }catch(err){ if (err && err.name === 'AbortError') return; }
+  }
+  download(blob, name);
+}
+$('#pdfShare').onclick = () => { if (protoSess?.entries.length) shareOrDownload(buildPDF(protoSess), `Reanimation_${fileStamp(protoSess)}.pdf`, 'Reanimationsprotokoll'); };
+$('#pdfSave').onclick = () => { if (protoSess?.entries.length) download(buildPDF(protoSess), `Reanimation_${fileStamp(protoSess)}.pdf`); };
+$('#csvSave').onclick = () => { if (protoSess?.entries.length) download(new Blob([protoCSV(protoSess)], {type:'text/csv;charset=utf-8'}), `Reanimation_${fileStamp(protoSess)}.csv`); };
+$('#txtCopy').onclick = async () => {
+  if (!protoSess?.entries.length) return;
+  const t = protoText(protoSess);
+  try{ await navigator.clipboard.writeText(t); }
+  catch{ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('Protokoll als Text kopiert');
+};
+
+/* =========================================================
+   PDF-Erzeugung (ohne externe Bibliothek, A4, Helvetica)
+   ========================================================= */
+function pdfStr(s){
+  s = String(s).replace(/[–—]/g, '-').replace(/₂/g, '2').replace(/[„“”]/g, '"').replace(/…/g, '...').replace(/[‘’]/g, "'");
+  let o = '';
+  for (const ch of s){
+    const c = ch.charCodeAt(0);
+    if (c > 255){ o += '?'; continue; }
+    o += (ch === '\\' || ch === '(' || ch === ')') ? '\\' + ch : ch;
+  }
+  return o;
+}
+function wrap(str, max){
+  const words = String(str).split(' '), lines = []; let line = '';
+  for (const w of words){
+    if ((line + ' ' + w).trim().length > max && line){ lines.push(line); line = w; }
+    else line = (line + ' ' + w).trim();
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+function buildPDF(s){
+  const W = 595, H = 842, M = 42, pages = [];
+  let ops, y;
+  const T = (x, yy, str, size = 10, bold = false, gray = 0) => ops.push(`${gray} g BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${yy} Td (${pdfStr(str)}) Tj ET 0 g`);
+  const L = (x1, y1, x2, y2, w = 0.5, gray = 0.75) => ops.push(`${gray} G ${w} w ${x1} ${y1} m ${x2} ${y2} l S 0 G`);
+  const R = (x, yy, w, h, gray) => ops.push(`${gray} g ${x} ${yy} ${w} ${h} re f 0 g`);
+  const cols = [M, M + 62, M + 122, M + 205];
+  const header = () => {
+    R(M, y - 5, W - 2 * M, 18, 0.9);
+    ['Uhrzeit', 'Laufzeit', 'Kategorie', 'Maßnahme / Details'].forEach((h, i) => T(cols[i] + 3, y, h, 9, true));
+    y -= 20;
+  };
+  const newPage = (withHeader) => { ops = []; pages.push(ops); y = H - M; if (withHeader) header(); };
+
+  newPage(false);
+  const sm = summarize(s);
+  T(M, y, 'Reanimationsprotokoll', 20, true); y -= 16;
+  T(M, y, `Erstellt ${fmtDate(Date.now())} ${fmtClock(Date.now())} · Notarzt-Dokumentation`, 9, false, 0.4); y -= 20;
+  L(M, y + 8, W - M, y + 8, 1, 0.2);
+  y -= 8;
+  const rows = summaryRows(sm);
+  rows.forEach(([k, v], i) => {
+    const colX = i < 6 ? M : M + 260, rowY = y - (i < 6 ? i : i - 6) * 15;
+    T(colX, rowY, k + ':', 10, false, 0.35);
+    wrap(v, 30).slice(0, 1).forEach(line => T(colX + 72, rowY, line, 10, true));
+  });
+  y -= 6 * 15 + 14;
+  header();
+  for (const e of s.entries){
+    const text = e.label + (e.detail ? ' - ' + e.detail : '');
+    const lines = wrap(text, 62);
+    const need = lines.length * 13 + 5;
+    if (y - need < M + 20) newPage(true);
+    T(cols[0] + 3, y, fmtClock(e.ts), 10);
+    T(cols[1] + 3, y, fmtDur(e.el), 10);
+    T(cols[2] + 3, y, CAT[e.cat]?.n || e.cat, 10, false, 0.3);
+    lines.forEach((ln, i) => T(cols[3] + 3, y - i * 13, ln, 10, ['schock','adrenalin','amiodaron','rosc','rearrest','ende','analyse'].includes(e.cat) && i === 0));
+    y -= need; L(M, y + 9, W - M, y + 9, 0.4, 0.82);
+  }
+  pages.forEach((p, i) => { ops = p; T(M, 24, `Reanimationsprotokoll ${sm.date} ${sm.beginClock.slice(0,5)} Uhr`, 8, false, 0.5); T(W - M - 50, 24, `Seite ${i + 1} / ${pages.length}`, 8, false, 0.5); });
+
+  // Objekte zusammensetzen
+  const objs = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  const kids = [];
+  pages.forEach((p, i) => {
+    const pn = 5 + i * 2, cn = pn + 1, data = p.join('\n');
+    kids.push(`${pn} 0 R`);
+    objs[pn] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${cn} 0 R >>`;
+    objs[cn] = `<< /Length ${data.length} >>\nstream\n${data}\nendstream`;
+  });
+  objs[2] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pages.length} >>`;
+  let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const offs = [];
+  for (let i = 1; i < objs.length; i++){ offs[i] = out.length; out += `${i} 0 obj\n${objs[i]}\nendobj\n`; }
+  const xref = out.length;
+  out += `xref\n0 ${objs.length}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  const bytes = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xff;
+  return new Blob([bytes], { type: 'application/pdf' });
+}
+
+/* =========================================================
+   Start
+   ========================================================= */
+renderAll();
+setInterval(tick, 250);
+if (['arrest','rosc'].includes(phase())) keepAwake(true);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
