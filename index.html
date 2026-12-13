@@ -84,9 +84,10 @@ svg.f{fill:currentColor;stroke:none}
 .nx{height:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--blue);position:relative;overflow:hidden}
 .nl{font-size:14px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
 #nxVal{font-size:38px;font-weight:900;line-height:1;white-space:nowrap}
-.nbar{position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--blue);transition:width .25s linear}
-.nx.soon{background:#3a2a07;border-color:var(--orange)} .nx.soon .nbar{background:var(--orange)}
-.nx.due{background:#5a0f1c;border-color:var(--red);animation:pulse 1s infinite} .nx.due .nl,.nx.due #nxVal{color:#fff} .nx.due .nbar{background:var(--red)}
+.nbar{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(47,111,237,.38);transition:width .25s linear;z-index:0}
+.nx .nl,.nx #nxVal{position:relative;z-index:1}
+.nx.soon{background:#3a2a07;border-color:var(--orange)} .nx.soon .nbar{background:rgba(245,159,0,.42)}
+.nx.due{background:#5a0f1c;border-color:var(--red);animation:pulse 1s infinite} .nx.due .nl,.nx.due #nxVal{color:#fff} .nx.due .nbar{background:rgba(227,52,75,.45)}
 .nx.paused #nxVal{color:var(--orange)}
 .nx.idle #nxVal{font-size:16px;font-weight:700;color:var(--mut)}
 .flash{animation:flash .45s}
@@ -163,6 +164,9 @@ svg.f{fill:currentColor;stroke:none}
 .opt small{display:block;font-weight:600;font-size:13px;color:var(--mut);margin-top:2px}
 .opt.wide{grid-column:1/-1}
 .opt.hl{background:#173a5c;border-color:#2c6aa5}
+.opt.tint{background:color-mix(in srgb,var(--tc) 20%,var(--panel2));border-color:color-mix(in srgb,var(--tc) 45%,transparent);border-left:5px solid var(--tc)}
+.sec.tsec{color:var(--tc);display:flex;align-items:center;gap:8px}
+.sec.tsec::after{content:'';flex:1;height:2px;border-radius:2px;background:color-mix(in srgb,var(--tc) 45%,transparent)}
 .opt.danger{background:#4a0d17;border-color:var(--red)}
 .opt.ok{background:#0b3a1f;border-color:var(--green)}
 .opt.checked{background:#0b3a1f;border-color:var(--green)}
@@ -218,7 +222,7 @@ table.log tr{cursor:pointer}
     <button id="newBtn"></button>
     <div id="run">
       <div class="tl">
-        <div class="lbl">Einsatzzeit · Uhr <span id="clock" class="num"></span></div>
+        <div class="lbl">Aktuelle Uhrzeit: <span id="clock" class="num"></span></div>
         <div class="num" id="totalVal">00:00</div>
         <div id="cycLine"></div>
       </div>
@@ -697,9 +701,10 @@ $('#sheetWrap').addEventListener('click', e => { if (sheetGuard()){ e.stopPropag
 
 /* Liste von Optionen: [{l:Label, d:Detail, cat, small, cls, fn}] */
 function optSheet(title, items, cols = 2){
+  let tc = '';
   const html = `<div class="opts${cols === 1 ? ' one' : ''}">` + items.map((it, i) =>
-    it.sec ? `<div class="sec wide" style="grid-column:1/-1">${it.sec}</div>`
-           : `<button class="opt ${it.cls || ''}" data-i="${i}">${esc(it.l)}${it.small ? `<small>${esc(it.small)}</small>` : ''}</button>`).join('') + '</div>';
+    it.sec ? ((tc = it.c || ''), `<div class="sec wide${tc ? ' tsec' : ''}" style="grid-column:1/-1${tc ? ';--tc:' + tc : ''}">${it.sec}</div>`)
+           : `<button class="opt ${it.cls || ''}${tc && !it.cls ? ' tint' : ''}"${tc && !it.cls ? ` style="--tc:${tc}"` : ''} data-i="${i}">${esc(it.l)}${it.small ? `<small>${esc(it.small)}</small>` : ''}</button>`).join('') + '</div>';
   openSheet(title, html, sh => sh.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
     const it = items[+b.dataset.i];
     if (it.fn) it.fn(); else { closeSheet(); addEntry(it.cat, it.l, it.d || ''); }
@@ -730,16 +735,16 @@ function doseSheet(cat, name, doses){
 function medSheet(){
   const m = (l, d, small) => ({ l, d, small: small || d, cat: 'medikament' });
   optSheet('Sonstige Medikamente', [
-    {sec: 'Reanimation'},
+    {sec: 'Reanimation', c: '#e3344b'},
     m('Lidocain', ''), m('Calciumgluconat', ''),
     m('Magnesium', ''), m('Glukose 33 %', ''),
     m('Atropin', ''), m('Lyse (Metalyse)', ''),
-    {sec: 'Volumen'},
+    {sec: 'Volumen', c: '#22b8cf'},
     m('Kristalloide Infusion', '500 ml'), m('Gelofusin', '500 ml'),
-    {sec: 'Vasopressoren'},
+    {sec: 'Vasopressoren', c: '#f59f00'},
     m('Noradrenalin Push-Dose', ''), m('Noradrenalin Perfusor', ''),
     m('Adrenalin Push-Dose', ''), m('Adrenalin Perfusor', ''),
-    {sec: 'Post-ROSC / Narkose'},
+    {sec: 'Post-ROSC / Narkose', c: '#9775fa'},
     m('S-Ketamin', ''), m('Midazolam', ''), m('Fentanyl', ''), m('Rocuronium', ''),
     m('Heparin', ''), m('ASS', ''),
     { l: 'Freitext …', cls: 'wide hl', fn: () => formSheet('Medikament', [{label:'Medikament'}, {label:'Dosis / Weg', focus:false}], 'Dokumentieren', ([n, d]) => { if (n) addEntry('medikament', n, d); }) }
@@ -783,7 +788,7 @@ function hitsSheet(){
 function itnSheet(){
   const nVers = cur ? cur.entries.filter(e => /frustran/.test(e.label)).length : 0;
   optSheet('Intubation', [
-    { l: 'Intubation (ITN)', cat: 'airway' },
+    { l: 'Intubation (ITN)', d: 'erfolgreich', small: 'erfolgreich', cat: 'airway' },
     { l: 'Intubationsversuch frustran', d: `Versuch ${nVers + 1}`, small: `Versuch ${nVers + 1}`, cat: 'airway' }
   ], 1);
 }
