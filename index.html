@@ -173,6 +173,12 @@ svg.f{fill:currentColor;stroke:none}
 .sec{font-size:12px;color:var(--mut);font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:14px 4px 8px}
 .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
 .field label{font-size:13px;color:var(--mut);font-weight:700}
+.tclock{display:flex;align-items:center;gap:6px}
+.tcol{display:flex;flex-direction:column;align-items:stretch;gap:4px;width:74px}
+.tcol input{height:52px;text-align:center;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;padding:0}
+.tbtn{height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--mut);font-size:15px}
+.tbtn:active{background:#26364d;color:var(--txt)}
+.tsep{font-size:26px;font-weight:800;color:var(--mut)}
 .field input,.field select{height:50px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:18px;padding:0 12px;-webkit-user-select:text;user-select:text}
 .chk{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin-bottom:12px}
 .chk input{width:24px;height:24px}
@@ -712,12 +718,22 @@ function optSheet(title, items, cols = 2){
 }
 
 function formSheet(title, fields, okLabel, onOk, extraBtn){
-  const html = fields.map((f, i) => `<div class="field"><label>${f.label}</label>
+  const clock = (f, i) => `<div class="field"><label>${f.label}</label><div class="tclock" data-f="${i}" data-clock>${String(f.value).split(':').map((v, k) =>
+      `${k ? '<span class="tsep">:</span>' : ''}<div class="tcol" data-max="${k ? 59 : 23}"><button type="button" class="tbtn" data-d="1">▲</button><input inputmode="numeric" maxlength="2" value="${esc(v)}"><button type="button" class="tbtn" data-d="-1">▼</button></div>`).join('')}</div></div>`;
+  const html = fields.map((f, i) => f.type === 'clock' ? clock(f, i) : `<div class="field"><label>${f.label}</label>
       <input data-f="${i}" type="${f.type || 'text'}" ${f.step ? `step="${f.step}"` : ''} ${f.mode ? `inputmode="${f.mode}"` : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.ph || '')}"></div>`).join('')
     + `<div class="btnrow">${extraBtn ? `<button class="opt danger" data-x>${extraBtn.label}</button>` : ''}<button class="opt ok" data-ok>${okLabel}</button></div>`;
   openSheet(title, html, sh => {
     const first = sh.querySelector('[data-f]'); if (first && fields[0].focus !== false) setTimeout(() => first.focus(), 80);
-    sh.querySelector('[data-ok]').onclick = () => { const vals = [...sh.querySelectorAll('[data-f]')].map(i => i.value.trim()); closeSheet(); onOk(vals); };
+    sh.querySelectorAll('.tcol').forEach(c => {
+      const inp = c.querySelector('input'), max = +c.dataset.max;
+      const norm = n => String(((n % (max + 1)) + max + 1) % (max + 1)).padStart(2, '0');
+      c.querySelectorAll('.tbtn').forEach(b => b.onclick = () => { inp.value = norm((parseInt(inp.value, 10) || 0) + +b.dataset.d); });
+      inp.onfocus = () => inp.select();
+      inp.onblur = () => { inp.value = norm(Math.min(max, parseInt(inp.value, 10) || 0)); };
+    });
+    const valOf = el => el.hasAttribute('data-clock') ? [...el.querySelectorAll('input')].map(x => String(parseInt(x.value, 10) || 0).padStart(2, '0')).join(':') : el.value.trim();
+    sh.querySelector('[data-ok]').onclick = () => { const vals = [...sh.querySelectorAll('[data-f]')].map(valOf); closeSheet(); onOk(vals); };
     if (extraBtn) sh.querySelector('[data-x]').onclick = () => { closeSheet(); extraBtn.fn(); };
   });
 }
@@ -854,7 +870,7 @@ function settingsSheet(){
 function editEntry(sess, id){
   const e = sess.entries.find(x => x.id === id); if (!e) return;
   formSheet(`Eintrag bearbeiten · ${CAT[e.cat]?.n || ''}`, [
-    {label: 'Uhrzeit', type: 'time', step: 1, value: fmtClock(e.ts), focus: false},
+    {label: 'Uhrzeit', type: 'clock', value: fmtClock(e.ts), focus: false},
     {label: 'Maßnahme', value: e.label, focus: false},
     {label: 'Details / Dosis', value: e.detail, focus: false}
   ], 'Speichern', ([t, l, d]) => {
