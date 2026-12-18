@@ -41,7 +41,7 @@ svg.f{fill:currentColor;stroke:none}
 
 /* Timer-Feld (START wird zum Timer) */
 #timer{position:relative;min-height:110px;flex:none;border-radius:18px;background:var(--panel);border:2px solid var(--line);overflow:hidden}
-#timer > button{position:absolute;inset:0} #run{position:relative}
+#timer > button{position:absolute;inset:0;z-index:2} #run{position:relative}
 #startBtn{border:none;background:var(--green);color:#fff;font-size:48px;font-weight:900;letter-spacing:.06em;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #startBtn small{font-size:14px;font-weight:600;letter-spacing:0;opacity:.9}
 #newBtn{border:none;background:var(--panel2);font-size:22px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
@@ -148,6 +148,8 @@ svg.f{fill:currentColor;stroke:none}
 #qBtns button.x{flex:.55;background:transparent;color:var(--mut);border:1px solid var(--line)}
 #qstrip.pad{border-color:var(--yellow);background:#2b2410} #qstrip.pad .t{color:#ffe08a}
 #qstrip.pad #qBtns button:not(.x){color:#1a1300}
+#qstrip.pre{border-color:#38bdf8;background:#0f2a33} #qstrip.pre .t{color:#a5e8ff}
+#qstrip.pre #qBtns button:first-child{background:transparent;border:1px solid #2b5563;color:#cfeaf3;font-weight:800}
 
 /* Toast */
 #toast{position:fixed;left:10px;right:10px;max-width:620px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateY(170%);transition:transform .2s;
@@ -171,6 +173,7 @@ svg.f{fill:currentColor;stroke:none}
 .opt{min-height:58px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-weight:800;font-size:16px;text-align:left;padding:8px 12px}
 .opt small{display:block;font-weight:600;font-size:13px;color:var(--mut);margin-top:2px}
 .opt.wide{grid-column:1/-1}
+.opt.side small{color:#8fd3ff;font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
 .opt.hl{background:#173a5c;border-color:#2c6aa5}
 .opt.tint{background:color-mix(in srgb,var(--tc) 20%,var(--panel2));border-color:color-mix(in srgb,var(--tc) 45%,transparent);border-left:5px solid var(--tc)}
 .sec.tsec{color:var(--tc);display:flex;align-items:center;gap:8px}
@@ -194,6 +197,10 @@ svg.f{fill:currentColor;stroke:none}
 .btnrow{display:flex;gap:8px;margin-top:6px}
 .btnrow .opt{flex:1;text-align:center}
 .hint{font-size:13px;color:var(--mut);margin:8px 4px;line-height:1.4}
+.pchk{display:flex;align-items:center;gap:10px;min-height:50px}
+.pchk::before{content:'';flex:none;width:22px;height:22px;border-radius:6px;border:2px solid #4a5868}
+.pchk.on{background:#0f2a33;border-color:#38bdf8}
+.pchk.on::before{background:#38bdf8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0c10' stroke-width='3.5'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/16px no-repeat;border-color:#38bdf8}
 .opts.four{grid-template-columns:repeat(4,minmax(0,1fr))} .opts.four .opt{text-align:center;padding:8px 4px}
 .preclock{display:flex;align-items:flex-end;gap:10px} .preclock .opt{flex:1;min-height:52px;text-align:center;margin-bottom:40px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:2px 12px;margin-bottom:12px}
@@ -567,7 +574,7 @@ function renderAll(){
   const ph = phase();
   $('#startBtn').style.display = ph === 'idle' ? '' : 'none';
   $('#newBtn').style.display = ph === 'ended' ? '' : 'none';
-  $('#run').style.display = (ph === 'arrest' || ph === 'rosc') ? '' : 'none';
+  $('#run').style.visibility = (ph === 'arrest' || ph === 'rosc') ? '' : 'hidden';
   if (ph === 'ended'){ const e = endEntry(); $('#newBtn').innerHTML = `Beendet · ${fmtDur(e.el)} min<small>${esc(e.detail)} · tippen für neuen Einsatz</small>`; }
   if (ph !== 'arrest' && ph !== 'rosc') hideQuick();
 
@@ -683,9 +690,9 @@ bindPress($('#bRosc'), () => {
 });
 bindPress($('#bMed'), medSheet);
 bindPress($('#bBMV'), () => addEntry('airway', 'BMV', 'Beutel-Masken-Beatmung'));
-bindPress($('#bITN'), () => addEntry('airway', 'Intubation (ITN)'), itnSheet);
-bindPress($('#bIV'), () => addEntry('massnahme', 'Venenzugang'), () => optSheet('Zugang', [
-  { l: 'Venenzugang', small: 'i.v.', cat: 'massnahme' }, { l: 'i.o. Zugang', small: 'intraossär', cat: 'massnahme' }]));
+bindPress($('#bITN'), () => askPre(addEntry('airway', 'Intubation (ITN)')), itnSheet);
+bindPress($('#bIV'), () => askPre(addEntry('massnahme', 'Venenzugang')), () => optSheet('Zugang', [
+  { l: 'Venenzugang', small: 'i.v.', cat: 'massnahme', after: askPre }, { l: 'i.o. Zugang', small: 'intraossär', cat: 'massnahme', after: askPre }]));
 $('#bSonst').onclick = sonstSheet;
 $('#bHits').onclick = hitsSheet;
 $('#bEnde').onclick = endSheet;
@@ -711,20 +718,22 @@ function showQuick(entry, title, opts, kind, preselect){
   $('#qstrip').className = kind ? 'show ' + kind : 'show';
   $('#qTitle').textContent = title;
   const box = $('#qBtns'); box.innerHTML = '';
-  const color = kind === 'pad' ? 'var(--yellow)' : '#2f6fed';
+  const color = kind === 'pad' ? 'var(--yellow)' : kind === 'pre' ? '#0e7490' : '#2f6fed';
   opts.forEach(o => {
     const b = document.createElement('button');
     b.textContent = o.l; b.style.setProperty('--qc', color);
     if (preselect && preselect === o.d) b.classList.add('sel');
     b.onclick = () => {
       const e = cur && cur.entries.find(x => x.id === qEntryId);
-      if (e){ e.detail = o.d; if (kind === 'pad'){ S.lastPad = o.d; saveSet(); } saveCur(); renderAll(); toast(`✓ ${e.label}`, false, o.d); vib(35); }
+      if (e && o.d === null){ hideQuick(); return; }
+      if (e && o.append){ e.detail = withPre(e.detail, true); saveCur(); renderAll(); toast(`✓ ${e.label}`, false, e.detail); vib(35); }
+      else if (e){ e.detail = o.d; if (kind === 'pad'){ S.lastPad = o.d; saveSet(); } saveCur(); renderAll(); toast(`✓ ${e.label}`, false, o.d); vib(35); }
       hideQuick();
     };
     box.appendChild(b);
   });
   const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Schließen'); x.onclick = hideQuick;
-  box.appendChild(x);
+  if (kind !== 'pre') box.appendChild(x);
   clearTimeout(qTimer); qTimer = setTimeout(hideQuick, 15000);
 }
 function hideQuick(){ $('#qstrip').className = ''; qEntryId = null; clearTimeout(qTimer); }
@@ -749,10 +758,11 @@ function optSheet(title, items, cols = 2){
   let tc = '';
   const html = `<div class="opts${cols === 1 ? ' one' : ''}">` + items.map((it, i) =>
     it.sec ? ((tc = it.c || ''), `<div class="sec wide${tc ? ' tsec' : ''}" style="grid-column:1/-1${tc ? ';--tc:' + tc : ''}">${it.sec}</div>`)
-           : `<button class="opt ${it.cls || ''}${tc && !it.cls ? ' tint' : ''}"${tc && !it.cls ? ` style="--tc:${tc}"` : ''} data-i="${i}">${esc(it.l)}${it.small ? `<small>${esc(it.small)}</small>` : ''}</button>`).join('') + '</div>';
-  openSheet(title, html, sh => sh.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+           : `<button class="opt ${it.cls || ''}${tc && !it.cls ? ' tint' : ''}"${tc && !it.cls ? ` style="--tc:${tc}"` : ''} data-i="${i}">${it.disp || esc(it.l)}${it.small ? `<small>${esc(it.small)}</small>` : ''}</button>`).join('') + '</div>';
+  openSheet(title, html, sh => sh.querySelectorAll('[data-i]').forEach(b => {
     const it = items[+b.dataset.i];
-    if (it.fn) it.fn(); else { closeSheet(); addEntry(it.cat, it.l, it.d || ''); }
+    const tap = () => { if (it.fn) it.fn(); else { closeSheet(); const e = addEntry(it.cat, it.l, it.d || ''); if (e && it.after) it.after(e); } };
+    if (it.long) bindPress(b, () => { if (!sheetGuard()) tap(); }, it.long); else b.onclick = tap;
   }));
 }
 
@@ -772,13 +782,15 @@ function bindClocks(sh){
 function clockVal(el){ return [...el.querySelectorAll('input')].map(x => String(parseInt(x.value, 10) || 0).padStart(2, '0')).join(':'); }
 function formSheet(title, fields, okLabel, onOk, extraBtn){
   const clock = (f, i) => `<div class="field"><label>${f.label}</label>${clockHTML(f.value, `data-f="${i}"`)}</div>`;
-  const html = fields.map((f, i) => f.type === 'clock' ? clock(f, i) : `<div class="field"><label>${f.label}</label>
+  const check = (f, i) => `<div class="field"><label>${f.label}</label><button type="button" class="opt pchk${f.value ? ' on' : ''}" data-f="${i}" data-check>${f.text}</button></div>`;
+  const html = fields.map((f, i) => f.type === 'clock' ? clock(f, i) : f.type === 'check' ? check(f, i) : `<div class="field"><label>${f.label}</label>
       <input data-f="${i}" type="${f.type || 'text'}" ${f.step ? `step="${f.step}"` : ''} ${f.mode ? `inputmode="${f.mode}"` : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.ph || '')}"></div>`).join('')
     + `<div class="btnrow">${extraBtn ? `<button class="opt danger" data-x>${extraBtn.label}</button>` : ''}<button class="opt ok" data-ok>${okLabel}</button></div>`;
   openSheet(title, html, sh => {
     const first = sh.querySelector('[data-f]'); if (first && fields[0].focus !== false) setTimeout(() => first.focus(), 80);
     bindClocks(sh);
-    const valOf = el => el.hasAttribute('data-clock') ? clockVal(el) : el.value.trim();
+    sh.querySelectorAll('[data-check]').forEach(b => b.onclick = () => b.classList.toggle('on'));
+    const valOf = el => el.hasAttribute('data-clock') ? clockVal(el) : el.hasAttribute('data-check') ? el.classList.contains('on') : el.value.trim();
     sh.querySelector('[data-ok]').onclick = () => { const vals = [...sh.querySelectorAll('[data-f]')].map(valOf); closeSheet(); onOk(vals); };
     if (extraBtn) sh.querySelector('[data-x]').onclick = () => { closeSheet(); extraBtn.fn(); };
   });
@@ -850,20 +862,36 @@ function hitsSheet(){
 function itnSheet(){
   const nVers = cur ? cur.entries.filter(e => /frustran/.test(e.label)).length : 0;
   optSheet('Intubation', [
-    { l: 'Intubation (ITN)', d: 'erfolgreich', small: 'erfolgreich', cat: 'airway' },
+    { l: 'Intubation (ITN)', d: 'erfolgreich', small: 'erfolgreich', cat: 'airway', after: askPre },
     { l: 'Intubationsversuch frustran', d: `Versuch ${nVers + 1}`, small: `Versuch ${nVers + 1}`, cat: 'airway' }
   ], 1);
 }
 
+function sgaSheet(){
+  const it = (l, small) => ({ l, small, fn: () => { closeSheet(); askPre(addEntry('airway', 'SGA', l)); } });
+  optSheet('SGA – Typ', [it('Larynx-Tubus', 'LT'), it('Larynx-Maske', 'LMA')], 1);
+}
+/* „vorbestehend“: optionale Rückfrage nach Atemweg / Zugang (z. B. vom Rettungsdienst schon gelegt) */
+const PRE_RE = /^(SGA|Intubation \(ITN\)|Venenzugang|i\.o\. Zugang)/;
+function askPre(e){
+  if (e) showQuick(e, 'Schon vorbestehend?', [{ l: 'neu gelegt', d: null }, { l: 'vorbestehend', d: 'vorbestehend', append: true }], 'pre');
+  return e;
+}
+function withPre(detail, on){
+  const base = String(detail || '').split(' · ').filter(x => x && x !== 'vorbestehend').join(' · ');
+  return on ? (base ? base + ' · vorbestehend' : 'vorbestehend') : base;
+}
 function sonstSheet(){
   const m = (l, cat = 'massnahme') => ({ l, cat });
   optSheet('Sonstige Maßnahmen', [
     {sec: 'Atemweg'},
-    m('SGA', 'airway'), m('eFONA', 'airway'),
+    { l: 'SGA', small: 'lang: LT / LMA', cat: 'airway', after: askPre, long: sgaSheet }, m('eFONA', 'airway'),
     { l: 'Beatmungsgerät angeschlossen', cls: 'wide', cat: 'airway' },
     {sec: 'Weitere'},
-    m('Mechanische Reanimationshilfe'), m('Sonografie / POCUS'),
-    m('Thoraxentlastung'), m('Beginn Transport'),
+    { l: 'Mechanische Reanimationshilfe', disp: 'Mechanische Reanimations&shy;hilfe', cat: 'massnahme' }, m('Sonografie / POCUS'),
+    { l: 'Thoraxentlastung', disp: 'Thorax&shy;entlastung', small: 'links', d: 'links', cat: 'massnahme', cls: 'side' },
+    { l: 'Thoraxentlastung', disp: 'Thorax&shy;entlastung', small: 'rechts', d: 'rechts', cat: 'massnahme', cls: 'side' },
+    { l: 'Beginn Transport', cls: 'wide', cat: 'massnahme' },
     { l: 'Freitext / Notiz …', cls: 'wide', fn: () => formSheet('Notiz', [{label:'Text'}], 'Dokumentieren', ([v]) => { if (v) addEntry('notiz', v); }) }
   ]);
 }
@@ -981,11 +1009,14 @@ function settingsSheet(){
 /* Eintrag bearbeiten */
 function editEntry(sess, id){
   const e = sess.entries.find(x => x.id === id); if (!e) return;
+  const canPre = PRE_RE.test(e.label), wasPre = canPre && /(^| · )vorbestehend$/.test(e.detail || '');
   formSheet(`Eintrag bearbeiten · ${CAT[e.cat]?.n || ''}`, [
     {label: 'Uhrzeit', type: 'clock', value: fmtClock(e.ts), focus: false},
     {label: 'Maßnahme', value: e.label, focus: false},
-    {label: 'Details / Dosis', value: e.detail, focus: false}
-  ], 'Speichern', ([t, l, d]) => {
+    {label: 'Details / Dosis', value: canPre ? withPre(e.detail, false) : e.detail, focus: false},
+    ...(canPre ? [{label: 'Herkunft', type: 'check', value: wasPre, text: 'Vorbestehend (vor Eintreffen)'}] : [])
+  ], 'Speichern', ([t, l, d, pv]) => {
+    if (canPre) d = withPre(d, pv);
     const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
     if (m){
       const nd = new Date(e.ts); nd.setHours(+m[1], +m[2], +(m[3] || 0), 0);
