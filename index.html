@@ -712,7 +712,7 @@ bindPress($('#bAnalyse'), () => {
 bindPress($('#bSchock'), () => {
   const e = addEntry('schock', `Schock ${countOf('schock') + 1}`);
   if (e) showQuick(e, 'Pad-Position / Technik?', [
-    {l:'a.p.', d:'anteroposterior'}, {l:'a.l.', d:'anterolateral'}, {l:'DSED', d:'DSED (Double Sequential External Defibrillation)'}], 'pad',
+    {l:'a.l.', d:'anterolateral'}, {l:'a.p.', d:'anteroposterior'}, {l:'DSED', d:'DSED (Double Sequential External Defibrillation)'}], 'pad',
     S.lastPad);
 });
 bindPress($('#bAdr'), () => addEntry('adrenalin', 'Adrenalin', `${fmtNum(S.adrDose)} mg`), () => doseSheet('adrenalin','Adrenalin',[0.5,1]));
