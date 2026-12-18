@@ -205,6 +205,7 @@ svg.f{fill:currentColor;stroke:none}
 .btnrow .opt{flex:1;text-align:center}
 .hint{font-size:13px;color:var(--mut);margin:8px 4px;line-height:1.4}
 .pchk{display:flex;align-items:center;gap:10px;min-height:50px}
+.pre5 .opt{min-height:48px;hyphens:manual}
 .pchk::before{content:'';flex:none;width:22px;height:22px;border-radius:6px;border:2px solid #4a5868}
 .pchk.on{background:#0f2a33;border-color:#38bdf8}
 .pchk.on::before{background:#38bdf8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0c10' stroke-width='3.5'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/16px no-repeat;border-color:#38bdf8}
@@ -239,6 +240,9 @@ svg.f{fill:currentColor;stroke:none}
 #proto .body{flex:1;overflow:auto;padding:10px 10px 20px;-webkit-user-select:text;user-select:text}
 .sum{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14.5px}
 .sum dt{color:var(--mut)} .sum dd{font-weight:700}
+.preblk{margin-top:10px;background:#0f2a33;border:1px solid #2b5563;border-left:5px solid #38bdf8;border-radius:12px;padding:9px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.preblk .pt{width:100%;font-size:12px;font-weight:800;color:#a5e8ff;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.preblk .pi{border:1px solid #2b5563;background:#143845;color:#fff;border-radius:999px;padding:6px 12px;font-size:14.5px;font-weight:800}
 table.log{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
 table.log th{text-align:left;color:var(--mut);font-size:12px;text-transform:uppercase;padding:6px 4px;border-bottom:1px solid var(--line);position:sticky;top:-10px;background:var(--bg)}
 table.log td{padding:8px 4px;border-bottom:1px solid #1d242d;vertical-align:top}
@@ -610,9 +614,9 @@ function renderAll(){
   $('#dBMV').textContent = lb ? `✓ ${fmtClock(lb.ts)}` : 'Beutel-Maske';
   const lH = lastOf('ursache');
   $('#dHits').textContent = lH ? `✓ ${fmtClock(lH.ts).slice(0,5)}` : '';
-  $('#dITN').textContent = li ? `✓ ${fmtClock(li.ts)}` : 'lang: Details';
+  $('#dITN').textContent = li ? (isPre(li) ? '✓ vorbestehend' : `✓ ${fmtClock(li.ts)}`) : 'lang: Details';
   const lv = cur && [...cur.entries].reverse().find(e => /Venenzugang|i\.o\. Zugang/.test(e.label));
-  $('#dIV').textContent = lv ? `✓ ${lv.label.startsWith('i.o') ? 'i.o. ' : ''}${fmtClock(lv.ts).slice(0,5)}` : 'lang: i.o.';
+  $('#dIV').textContent = lv ? `✓ ${lv.label.startsWith('i.o') ? 'i.o. ' : ''}${isPre(lv) ? 'vorbest.' : fmtClock(lv.ts).slice(0,5)}` : 'lang: i.o.';
   renderMetro();
 
   // Mini-Protokoll
@@ -878,14 +882,59 @@ function sgaSheet(){
   optSheet('SGA – Typ', [it('Larynx-Tubus', 'LT'), it('Larynx-Maske', 'LMA')], 1);
 }
 /* „vorbestehend“: optionale Rückfrage nach Atemweg / Zugang (z. B. vom Rettungsdienst schon gelegt) */
-const PRE_RE = /^(SGA|Intubation \(ITN\)|Venenzugang|i\.o\. Zugang)/;
+const PRE_RE = /^(SGA|Intubation \(ITN\)|Venenzugang|i\.o\. Zugang|Thoraxentlastung|eFONA|Beatmungsgerät|Mechanische Reanimationshilfe)/;
 let preT = null, preId = null;
+const PRE_ITEMS = [
+  { k: 'lt',  n: 'Larynx-Tubus',      cat: 'airway',    label: 'SGA',              d: 'Larynx-Tubus' },
+  { k: 'lma', n: 'Larynx-Maske',      cat: 'airway',    label: 'SGA',              d: 'Larynx-Maske' },
+  { k: 'ett', n: 'Endotrachealtubus', cat: 'airway',    label: 'Intubation (ITN)', d: '' },
+  { k: 'iv',  n: 'Venenzugang',       cat: 'massnahme', label: 'Venenzugang',      d: '' },
+  { k: 'io',  n: 'i.o.-Zugang',       cat: 'massnahme', label: 'i.o. Zugang',      d: '' }
+];
+const PRE_EXTRA = [
+  { k: 'thl',  n: 'Thoraxentlastung links',        cat: 'massnahme', label: 'Thoraxentlastung',              d: 'links' },
+  { k: 'thr',  n: 'Thoraxentlastung rechts',       cat: 'massnahme', label: 'Thoraxentlastung',              d: 'rechts' },
+  { k: 'efona', n: 'eFONA',                        cat: 'airway',    label: 'eFONA',                         d: '' },
+  { k: 'vent', n: 'Beatmungsgerät angeschlossen',  cat: 'airway',    label: 'Beatmungsgerät angeschlossen',  d: '' },
+  { k: 'mech', n: 'Mechanische Reanimationshilfe', cat: 'massnahme', label: 'Mechanische Reanimationshilfe', d: '' }
+];
+const PRE_ALL = PRE_ITEMS.concat(PRE_EXTRA);
+function isPre(e){ return (PRE_RE.test(e.label) || e.preX) && /(^| · )vorbestehend$/.test(e.detail || ''); }
+function keyOf(e){
+  if (e.label === 'SGA'){ const b = withPre(e.detail, false); return /Larynx-Tubus/.test(b) ? 'lt' : /Larynx-Maske/.test(b) ? 'lma' : 'sga'; }
+  if (e.label === 'Thoraxentlastung'){ const b = withPre(e.detail, false); return /links/.test(b) ? 'thl' : /rechts/.test(b) ? 'thr' : 'th'; }
+  if (e.preX) return 'x' + e.id;
+  return /^Intubation/.test(e.label) ? 'ett' : /^Venenzugang/.test(e.label) ? 'iv' : /^i\.o\./.test(e.label) ? 'io'
+       : /^eFONA/.test(e.label) ? 'efona' : /^Beatmungsgerät/.test(e.label) ? 'vent' : /^Mechanische/.test(e.label) ? 'mech' : '';
+}
+const famOf = k => ['lt', 'lma', 'sga'].includes(k) ? 'sga' : k;
+function preName(e){
+  const k = keyOf(e), it = PRE_ALL.find(x => x.k === k);
+  return it ? it.n : k === 'sga' ? 'SGA' : e.label;
+}
+function preList(sess){
+  const rank = e => { const i = PRE_ALL.findIndex(x => x.k === keyOf(e)); return i < 0 ? 99 : i; };
+  return sess.entries.filter(isPre).map((e, i) => [e, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+}
+function togglePreItem(k, on){
+  if (!cur) return;
+  const it = PRE_ALL.find(x => x.k === k), have = cur.entries.filter(e => isPre(e) && keyOf(e) === k);
+  if (on && !have.length){
+    const st = startOf(), i = cur.entries.indexOf(st);
+    cur.entries.splice(i + 1, 0, it.x ? { id: uid(), ts: st.ts, el: 0, cat: 'massnahme', label: it.n, detail: 'vorbestehend', viaPre: true, preX: true }
+                                      : { id: uid(), ts: st.ts, el: 0, cat: it.cat, label: it.label, detail: withPre(it.d, true), viaPre: true });
+  }
+  if (!on) have.forEach(e => { if (e.viaPre) cur.entries = cur.entries.filter(x => x !== e); else e.detail = withPre(e.detail, false); });
+  saveCur(); renderAll();
+}
 function askPre(e, anchor){
   if (!e) return e;
   hidePre();
+  // schon als vorbestehend dokumentiert (gleiche Art) → das hier ist neu, keine Rückfrage
+  if (cur && cur.entries.some(x => x !== e && isPre(x) && famOf(keyOf(x)) === famOf(keyOf(e)))) return e;
   const pop = $('#prePop'), r = $(anchor).getBoundingClientRect();
   preId = e.id;
-  $('#prePopT').textContent = e.label === 'SGA' && e.detail ? e.detail : e.label.replace(' (ITN)', '');
+  $('#prePopT').textContent = preName(e);
   pop.classList.add('show');
   const w = pop.offsetWidth, h = pop.offsetHeight;
   const left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
@@ -944,26 +993,57 @@ function preSheet(){
   const st = startOf(), pre = preOf();
   const hm = ts => fmtClock(ts).slice(0, 5);
   const def = hm(st.ts - (pre || 10 * 60000));
-  openSheet('Vor-CPR-Zeit', `
-    <p class="hint" style="margin-top:0">Z. B. Ersthelfer-CPR, später eingetroffen oder Übernahme im Schockraum. Der Timer läuft normal weiter, zusätzlich wird die <b>Gesamt-Reanimationszeit</b> angezeigt. Start dieses Timers: <b>${hm(st.ts)} Uhr</b>.</p>
+  openSheet('Vor-CPR', `
+    <p class="hint" style="margin-top:0">Z. B. Ersthelfer-CPR oder Übernahme. Der Timer läuft normal weiter, zusätzlich wird die <b>Gesamtzeit</b> angezeigt. Timer-Start: <b>${hm(st.ts)} Uhr</b>.</p>
     <div class="sec">Ungefähr – vor Start dieses Timers</div>
     <div class="opts four">${[5,10,15,20].map(m => `<button class="opt${pre && Math.floor(pre / 60000) === m ? ' hl' : ''}" data-m="${m}">−${m} min</button>`).join('')}</div>
     <div class="sec">Oder Uhrzeit des Reanimationsbeginns</div>
     <div class="preclock">${clockHTML(def)}<button class="opt ok" data-ok>Übernehmen</button></div>
-    ${pre ? '<div class="btnrow"><button class="opt danger" data-del>Vor-CPR-Zeit entfernen</button></div>' : ''}`,
+    ${pre ? '<div class="btnrow"><button class="opt danger" data-del>Vor-CPR-Zeit entfernen</button></div>' : ''}
+    <div class="sec">Bei Eintreffen schon vorhanden <span style="text-transform:none;letter-spacing:0;font-weight:600">(optional)</span></div>
+    <div class="opts one pre5">${PRE_ITEMS.map(it => `<button class="opt pchk${cur.entries.some(e => isPre(e) && keyOf(e) === it.k) ? ' on' : ''}" data-pk="${it.k}">${it.n}</button>`).join('')}
+      <button class="opt hl" data-more>＋ Weitere Maßnahmen …${(n => n ? ` <small style="display:inline;color:#a5e8ff">(${n} angehakt)</small>` : '')(preList(cur).filter(e => !PRE_ITEMS.some(it => it.k === keyOf(e))).length)}</button>
+      <button class="opt ok" data-done>Fertig</button></div>`,
     sh => {
       bindClocks(sh);
-      sh.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { closeSheet(); setPre(+b.dataset.m * 60000, `ca. ${b.dataset.m} min vor Start (geschätzt)`); });
+      sh.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); togglePreItem(b.dataset.pk, on); b.classList.toggle('on', on); vib(20); });
+      sh.querySelector('[data-done]').onclick = closeSheet;
+      sh.querySelector('[data-more]').onclick = preMoreSheet;
+      sh.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { setPre(+b.dataset.m * 60000, `ca. ${b.dataset.m} min vor Start (geschätzt)`); preSheet(); });
       sh.querySelector('[data-ok]').onclick = () => {
         const [h, m] = clockVal(sh.querySelector('[data-clock]')).split(':').map(Number);
         const d = new Date(st.ts); d.setHours(h, m, 0, 0);
         let ts = d.getTime();
         if (ts > st.ts && ts - st.ts > 12 * 3600000) ts -= 86400000;
         if (ts >= st.ts){ toast(`Uhrzeit muss vor ${hm(st.ts)} Uhr liegen`); return; }
-        closeSheet(); setPre(st.ts - ts, `Beginn ${hm(ts)} Uhr`);
+        setPre(st.ts - ts, `Beginn ${hm(ts)} Uhr`); preSheet();
       };
       const del = sh.querySelector('[data-del]');
-      if (del) del.onclick = () => { closeSheet(); setPre(0); };
+      if (del) del.onclick = () => { setPre(0); preSheet(); };
+    });
+}
+function preMoreSheet(){
+  if (!cur) return;
+  const own = preList(cur).filter(e => e.preX);
+  const row = (k, n) => `<button class="opt pchk${cur.entries.some(e => isPre(e) && keyOf(e) === k) ? ' on' : ''}" data-pk="${k}">${esc(n)}</button>`;
+  openSheet('Weitere · vorbestehend', `
+    <p class="hint" style="margin-top:0">Erscheinen im Protokoll oben unter „Bei Eintreffen vorbestehend“, ohne Uhrzeit.</p>
+    <div class="opts one pre5">${PRE_EXTRA.map(it => row(it.k, it.n)).join('')}${own.map(e => row(keyOf(e), e.label)).join('')}
+      <button class="opt hl" data-free>Freitext …</button></div>
+    <div class="btnrow"><button class="opt" data-back>‹ Zurück</button><button class="opt ok" data-done>Fertig</button></div>`,
+    sh => {
+      sh.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => {
+        const k = b.dataset.pk, on = !b.classList.contains('on');
+        if (k.startsWith('x')){ cur.entries = cur.entries.filter(e => keyOf(e) !== k); saveCur(); renderAll(); b.remove(); }
+        else { togglePreItem(k, on); b.classList.toggle('on', on); }
+        vib(20);
+      });
+      sh.querySelector('[data-free]').onclick = () => formSheet('Vorbestehende Maßnahme', [{label: 'Maßnahme', ph: 'z. B. Magensonde, Blasenkatheter'}], 'Hinzufügen', ([v]) => {
+        if (v){ const st = startOf(); cur.entries.splice(cur.entries.indexOf(st) + 1, 0, { id: uid(), ts: st.ts, el: 0, cat: 'massnahme', label: v, detail: 'vorbestehend', viaPre: true, preX: true }); saveCur(); renderAll(); }
+        preMoreSheet();
+      });
+      sh.querySelector('[data-back]').onclick = preSheet;
+      sh.querySelector('[data-done]').onclick = closeSheet;
     });
 }
 function setPre(ms, detail){
@@ -1107,8 +1187,9 @@ function summarize(s){
   const sum = cat => E.filter(e => e.cat === cat).reduce((a, e) => a + mgOf(e), 0);
   const shocks = E.filter(e => e.cat === 'schock');
   const rosc = E.find(e => e.cat === 'rosc');
-  const air = [...new Set(E.filter(e => e.cat === 'airway' && !/etCO|Versuch/.test(e.label)).map(e => e.label))];
-  const zug = [...new Set(E.filter(e => /Venenzugang|i\.o\. Zugang/.test(e.label)).map(e => e.label))];
+  const nm = e => isPre(e) ? `${preName(e)} (vorbestehend)` : e.label === 'SGA' ? (withPre(e.detail, false) ? `SGA (${withPre(e.detail, false)})` : 'SGA') : e.label;
+  const air = [...new Set(E.filter(e => e.cat === 'airway' && !/etCO|Versuch|frustran/.test(e.label)).map(nm))];
+  const zug = [...new Set(E.filter(e => /Venenzugang|i\.o\. Zugang/.test(e.label)).map(nm))];
   return {
     date: fmtDate(start.ts), beginClock: fmtClock(start.ts), endClock: end ? fmtClock(end.ts) : '–',
     duration: fmtDur(durMs) + ' min', shocks: String(shocks.length),
@@ -1135,12 +1216,14 @@ function openProto(sess){
   }
   const sm = summarize(sess);
   $('#protoTitle').textContent = `Protokoll ${sm.date}`;
+  const pl = preList(sess);
   body.innerHTML = `<dl class="sum">${summaryRows(sm).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    ${pl.length ? `<div class="preblk"><div class="pt">Bei Eintreffen vorbestehend</div>${pl.map(e => `<button class="pi" data-id="${e.id}">${esc(preName(e))}</button>`).join('')}</div>` : ''}
     <table class="log"><thead><tr><th>Uhrzeit</th><th>Laufzeit</th><th>Maßnahme</th></tr></thead><tbody>
-    ${sess.entries.map(e => `<tr data-id="${e.id}"><td class="c num">${fmtClock(e.ts)}</td><td class="c num">${fmtEl(e)}</td>
+    ${sess.entries.filter(e => !isPre(e)).map(e => `<tr data-id="${e.id}"><td class="c num">${fmtClock(e.ts)}</td><td class="c num">${fmtEl(e)}</td>
       <td><span class="tag" style="background:${CAT[e.cat]?.c || '#888'}"></span><b>${esc(e.label)}</b>${e.detail ? ' · ' + esc(e.detail) : ''}</td></tr>`).join('')}
     </tbody></table><p class="hint">Eintrag antippen, um Uhrzeit oder Inhalt zu korrigieren.</p>`;
-  body.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => editEntry(sess, tr.dataset.id));
+  body.querySelectorAll('tr[data-id], .pi[data-id]').forEach(tr => tr.onclick = () => editEntry(sess, tr.dataset.id));
 }
 $('#protoBack').onclick = () => $('#proto').classList.remove('show');
 $('#archBtn').onclick = archiveSheet;
@@ -1150,14 +1233,17 @@ function fileStamp(s){ const d = new Date((s.entries[0] || {ts: Date.now()}).ts)
 
 function protoText(s){
   const sm = summarize(s);
+  const pl = preList(s);
   return ['REANIMATIONSPROTOKOLL', ...summaryRows(sm).map(([k, v]) => `${k}: ${v}`), '',
+    ...(pl.length ? [`Bei Eintreffen vorbestehend: ${pl.map(preName).join(', ')}`, ''] : []),
     'Uhrzeit   Laufzeit  Maßnahme',
-    ...s.entries.map(e => `${fmtClock(e.ts)}  ${fmtEl(e).padStart(7)}  ${e.label}${e.detail ? ' – ' + e.detail : ''}`)].join('\n');
+    ...s.entries.filter(e => !isPre(e)).map(e => `${fmtClock(e.ts)}  ${fmtEl(e).padStart(7)}  ${e.label}${e.detail ? ' – ' + e.detail : ''}`)].join('\n');
 }
 function protoCSV(s){
   const q = v => `"${String(v).replace(/"/g, '""')}"`;
   return '﻿' + ['Datum;Uhrzeit;Laufzeit;Kategorie;Maßnahme;Details',
-    ...s.entries.map(e => [fmtDate(e.ts), fmtClock(e.ts), fmtEl(e, true), CAT[e.cat]?.n || e.cat, e.label, e.detail].map(q).join(';'))].join('\r\n');
+    ...preList(s).map(e => [fmtDate(e.ts), '', '', CAT[e.cat]?.n || e.cat, preName(e), 'bei Eintreffen vorbestehend'].map(q).join(';')),
+    ...s.entries.filter(e => !isPre(e)).map(e => [fmtDate(e.ts), fmtClock(e.ts), fmtEl(e, true), CAT[e.cat]?.n || e.cat, e.label, e.detail].map(q).join(';'))].join('\r\n');
 }
 function download(blob, name){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -1258,19 +1344,33 @@ function buildPDF(s){
   y -= 66; R(M, y, W - 2 * M, 2.5, RED); y -= 18;
 
   // Zusammenfassung
-  const rows = summaryRows(sm), half = Math.ceil(rows.length / 2), boxH = half * 17 + 16;
+  const rows = summaryRows(sm).map(([k, v]) => [k, wrap(v, 33).slice(0, 4)]), half = Math.ceil(rows.length / 2);
+  const colH = part => part.reduce((a, [, ls]) => a + 17 + (ls.length - 1) * 12, 0);
+  const boxH = Math.max(colH(rows.slice(0, half)), colH(rows.slice(half))) + 16;
   R(M, y - boxH + 10, W - 2 * M, boxH, '0.955 0.962 0.972');
-  rows.forEach(([k, v], i) => {
-    const cx = i < half ? M + 14 : M + (W - 2 * M) / 2 + 8, ry = y - 6 - (i < half ? i : i - half) * 17;
-    T(cx, ry, k, 9, false, GRAY);
-    T(cx + 70, ry, wrap(v, 33)[0], 10, true);
+  const yy = [y - 6, y - 6];
+  rows.forEach(([k, ls], i) => {
+    const c = i < half ? 0 : 1, cx = c ? M + (W - 2 * M) / 2 + 8 : M + 14;
+    T(cx, yy[c], k, 9, false, GRAY);
+    ls.forEach((ln, j) => T(cx + 70, yy[c] - j * 12, ln, 10, true));
+    yy[c] -= 17 + (ls.length - 1) * 12;
   });
   y -= boxH + 16;
+
+  const pl = preList(s);
+  if (pl.length){
+    const lines = wrap(pl.map(preName).join(', '), 78), bh = 20 + lines.length * 13;
+    R(M, y - bh + 10, W - 2 * M, bh, '0.90 0.96 0.98');
+    R(M, y - bh + 10, 3, bh, '0.22 0.74 0.97');
+    T(M + 14, y - 4, 'Bei Eintreffen vorbestehend (ohne Zeitangabe)', 9, false, GRAY);
+    lines.forEach((ln, i) => T(M + 14, y - 18 - i * 13, ln, 10.5, true));
+    y -= bh + 14;
+  }
 
   T(M, y, 'Verlauf', 13, true); y -= 24;
   tableHeader();
   const KEY = ['start','analyse','schock','adrenalin','amiodaron','rosc','rearrest','ende'];
-  s.entries.forEach((e, idx) => {
+  s.entries.filter(e => !isPre(e)).forEach((e, idx) => {
     const ml = wrap(e.label, 31), dl = e.detail ? wrap(e.detail, 40) : [];
     const rh = Math.max(ml.length, dl.length, 1) * 13 + 9;
     if (y - rh < M + 28) newPage(false);
