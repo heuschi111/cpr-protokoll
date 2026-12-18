@@ -148,8 +148,15 @@ svg.f{fill:currentColor;stroke:none}
 #qBtns button.x{flex:.55;background:transparent;color:var(--mut);border:1px solid var(--line)}
 #qstrip.pad{border-color:var(--yellow);background:#2b2410} #qstrip.pad .t{color:#ffe08a}
 #qstrip.pad #qBtns button:not(.x){color:#1a1300}
-#qstrip.pre{border-color:#38bdf8;background:#0f2a33} #qstrip.pre .t{color:#a5e8ff}
-#qstrip.pre #qBtns button:first-child{background:transparent;border:1px solid #2b5563;color:#cfeaf3;font-weight:800}
+#prePop{position:fixed;z-index:35;display:none;width:250px;background:#0f2a33;border:2px solid #38bdf8;border-radius:14px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#prePop.show{display:block;animation:popIn .15s ease-out}
+#prePop::after{content:'';position:absolute;left:var(--ax,50%);bottom:-9px;width:14px;height:14px;background:#0f2a33;border:2px solid #38bdf8;border-top:none;border-left:none;transform:translateX(-50%) rotate(45deg)}
+#prePop.below::after{bottom:auto;top:-9px;transform:translateX(-50%) rotate(-135deg)}
+#prePop .t{font-size:14px;font-weight:700;color:#cfeaf3;margin:1px 3px 8px;line-height:1.25} #prePop .t b{color:#fff;font-weight:900}
+#prePop .b{display:flex;gap:6px}
+#prePop button{flex:1;height:48px;border-radius:10px;font-weight:900;font-size:15px;border:1px solid #2b5563;background:transparent;color:#cfeaf3}
+#prePop button.y{background:#0e7490;border-color:#0e7490;color:#fff}
+@keyframes popIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 
 /* Toast */
 #toast{position:fixed;left:10px;right:10px;max-width:620px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateY(170%);transition:transform .2s;
@@ -309,6 +316,7 @@ table.log tr{cursor:pointer}
   </div>
 </div>
 
+<div id="prePop"><div class="t"><b id="prePopT"></b> – schon vorbestehend?</div><div class="b"><button data-v="0">neu gelegt</button><button class="y" data-v="1">vorbestehend</button></div></div>
 <div id="toast"><div class="tt"><span id="toastTxt"></span><span id="toastSub"></span></div><button id="toastUndo">Rückgängig</button></div>
 
 <div id="sheetWrap"><div class="sheet" id="sheet"></div></div>
@@ -690,9 +698,9 @@ bindPress($('#bRosc'), () => {
 });
 bindPress($('#bMed'), medSheet);
 bindPress($('#bBMV'), () => addEntry('airway', 'BMV', 'Beutel-Masken-Beatmung'));
-bindPress($('#bITN'), () => askPre(addEntry('airway', 'Intubation (ITN)')), itnSheet);
-bindPress($('#bIV'), () => askPre(addEntry('massnahme', 'Venenzugang')), () => optSheet('Zugang', [
-  { l: 'Venenzugang', small: 'i.v.', cat: 'massnahme', after: askPre }, { l: 'i.o. Zugang', small: 'intraossär', cat: 'massnahme', after: askPre }]));
+bindPress($('#bITN'), () => askPre(addEntry('airway', 'Intubation (ITN)'), '#bITN'), itnSheet);
+bindPress($('#bIV'), () => askPre(addEntry('massnahme', 'Venenzugang'), '#bIV'), () => optSheet('Zugang', [
+  { l: 'Venenzugang', small: 'i.v.', cat: 'massnahme', after: e => askPre(e, '#bIV') }, { l: 'i.o. Zugang', small: 'intraossär', cat: 'massnahme', after: e => askPre(e, '#bIV') }]));
 $('#bSonst').onclick = sonstSheet;
 $('#bHits').onclick = hitsSheet;
 $('#bEnde').onclick = endSheet;
@@ -718,22 +726,20 @@ function showQuick(entry, title, opts, kind, preselect){
   $('#qstrip').className = kind ? 'show ' + kind : 'show';
   $('#qTitle').textContent = title;
   const box = $('#qBtns'); box.innerHTML = '';
-  const color = kind === 'pad' ? 'var(--yellow)' : kind === 'pre' ? '#0e7490' : '#2f6fed';
+  const color = kind === 'pad' ? 'var(--yellow)' : '#2f6fed';
   opts.forEach(o => {
     const b = document.createElement('button');
     b.textContent = o.l; b.style.setProperty('--qc', color);
     if (preselect && preselect === o.d) b.classList.add('sel');
     b.onclick = () => {
       const e = cur && cur.entries.find(x => x.id === qEntryId);
-      if (e && o.d === null){ hideQuick(); return; }
-      if (e && o.append){ e.detail = withPre(e.detail, true); saveCur(); renderAll(); toast(`✓ ${e.label}`, false, e.detail); vib(35); }
-      else if (e){ e.detail = o.d; if (kind === 'pad'){ S.lastPad = o.d; saveSet(); } saveCur(); renderAll(); toast(`✓ ${e.label}`, false, o.d); vib(35); }
+      if (e){ e.detail = o.d; if (kind === 'pad'){ S.lastPad = o.d; saveSet(); } saveCur(); renderAll(); toast(`✓ ${e.label}`, false, o.d); vib(35); }
       hideQuick();
     };
     box.appendChild(b);
   });
   const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Schließen'); x.onclick = hideQuick;
-  if (kind !== 'pre') box.appendChild(x);
+  box.appendChild(x);
   clearTimeout(qTimer); qTimer = setTimeout(hideQuick, 15000);
 }
 function hideQuick(){ $('#qstrip').className = ''; qEntryId = null; clearTimeout(qTimer); }
@@ -862,21 +868,43 @@ function hitsSheet(){
 function itnSheet(){
   const nVers = cur ? cur.entries.filter(e => /frustran/.test(e.label)).length : 0;
   optSheet('Intubation', [
-    { l: 'Intubation (ITN)', d: 'erfolgreich', small: 'erfolgreich', cat: 'airway', after: askPre },
+    { l: 'Intubation (ITN)', d: 'erfolgreich', small: 'erfolgreich', cat: 'airway', after: e => askPre(e, '#bITN') },
     { l: 'Intubationsversuch frustran', d: `Versuch ${nVers + 1}`, small: `Versuch ${nVers + 1}`, cat: 'airway' }
   ], 1);
 }
 
 function sgaSheet(){
-  const it = (l, small) => ({ l, small, fn: () => { closeSheet(); askPre(addEntry('airway', 'SGA', l)); } });
+  const it = (l, small) => ({ l, small, fn: () => { closeSheet(); askPre(addEntry('airway', 'SGA', l), '#bSonst'); } });
   optSheet('SGA – Typ', [it('Larynx-Tubus', 'LT'), it('Larynx-Maske', 'LMA')], 1);
 }
 /* „vorbestehend“: optionale Rückfrage nach Atemweg / Zugang (z. B. vom Rettungsdienst schon gelegt) */
 const PRE_RE = /^(SGA|Intubation \(ITN\)|Venenzugang|i\.o\. Zugang)/;
-function askPre(e){
-  if (e) showQuick(e, 'Schon vorbestehend?', [{ l: 'neu gelegt', d: null }, { l: 'vorbestehend', d: 'vorbestehend', append: true }], 'pre');
+let preT = null, preId = null;
+function askPre(e, anchor){
+  if (!e) return e;
+  hidePre();
+  const pop = $('#prePop'), r = $(anchor).getBoundingClientRect();
+  preId = e.id;
+  $('#prePopT').textContent = e.label === 'SGA' && e.detail ? e.detail : e.label.replace(' (ITN)', '');
+  pop.classList.add('show');
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  const left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+  let top = r.top - h - 12, below = false;
+  if (top < 8){ top = r.bottom + 12; below = true; }
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  pop.style.setProperty('--ax', Math.max(18, Math.min(w - 18, r.left + r.width / 2 - left)) + 'px');
+  pop.classList.toggle('below', below);
+  preT = setTimeout(hidePre, 10000);
   return e;
 }
+function hidePre(){ $('#prePop').classList.remove('show'); preId = null; clearTimeout(preT); }
+$('#prePop').querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+  const e = cur && cur.entries.find(x => x.id === preId);
+  if (e && b.dataset.v === '1'){ e.detail = withPre(e.detail, true); saveCur(); renderAll(); toast(`✓ ${e.label}`, false, e.detail); vib(35); }
+  hidePre();
+});
+// Tipp irgendwo anders schließt die Blase (ohne den Tipp zu blockieren)
+document.addEventListener('pointerdown', ev => { if ($('#prePop').classList.contains('show') && !ev.target.closest('#prePop')) hidePre(); }, true);
 function withPre(detail, on){
   const base = String(detail || '').split(' · ').filter(x => x && x !== 'vorbestehend').join(' · ');
   return on ? (base ? base + ' · vorbestehend' : 'vorbestehend') : base;
@@ -885,7 +913,7 @@ function sonstSheet(){
   const m = (l, cat = 'massnahme') => ({ l, cat });
   optSheet('Sonstige Maßnahmen', [
     {sec: 'Atemweg'},
-    { l: 'SGA', small: 'lang: LT / LMA', cat: 'airway', after: askPre, long: sgaSheet }, m('eFONA', 'airway'),
+    { l: 'SGA', small: 'lang: LT / LMA', cat: 'airway', after: e => askPre(e, '#bSonst'), long: sgaSheet }, m('eFONA', 'airway'),
     { l: 'Beatmungsgerät angeschlossen', cls: 'wide', cat: 'airway' },
     {sec: 'Weitere'},
     { l: 'Mechanische Reanimationshilfe', disp: 'Mechanische Reanimations&shy;hilfe', cat: 'massnahme' }, m('Sonografie / POCUS'),
