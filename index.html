@@ -910,7 +910,7 @@ function sgaSheet(){
   optSheet('SGA – Typ', [it('Larynx-Tubus', 'LT'), it('Larynx-Maske', 'LMA')], 1);
 }
 /* „vorbestehend“: optionale Rückfrage nach Atemweg / Zugang (z. B. vom Rettungsdienst schon gelegt) */
-const PRE_RE = /^(SGA|Intubation \(ITN\)|Venenzugang|i\.o\. Zugang|Thoraxentlastung|eFONA|Beatmungsgerät|Mechanische Reanimationshilfe)/;
+const PRE_RE = /^(SGA|Intubation \(ITN\)|Venenzugang|i\.o\. Zugang|Thoraxentlastung|eFONA|Beatmungsgerät|Mechanische Reanimationshilfe|Arterie)/;
 let preT = null, preId = null;
 const PRE_ITEMS = [
   { k: 'lt',  n: 'Larynx-Tubus',      cat: 'airway',    label: 'SGA',              d: 'Larynx-Tubus' },
@@ -924,7 +924,8 @@ const PRE_EXTRA = [
   { k: 'thr',  n: 'Thoraxentlastung rechts',       cat: 'massnahme', label: 'Thoraxentlastung',              d: 'rechts' },
   { k: 'efona', n: 'eFONA',                        cat: 'airway',    label: 'eFONA',                         d: '' },
   { k: 'vent', n: 'Beatmungsgerät angeschlossen',  cat: 'airway',    label: 'Beatmungsgerät angeschlossen',  d: '' },
-  { k: 'mech', n: 'Mechanische Reanimationshilfe', cat: 'massnahme', label: 'Mechanische Reanimationshilfe', d: '' }
+  { k: 'mech', n: 'Mechanische Reanimationshilfe', cat: 'massnahme', label: 'Mechanische Reanimationshilfe', d: '' },
+  { k: 'art',  n: 'Arterie (art. Kanüle)',         cat: 'massnahme', label: 'Arterie',                       d: 'arterielle Kanüle' }
 ];
 const PRE_ALL = PRE_ITEMS.concat(PRE_EXTRA);
 function isPre(e){ return !!e.preMed || ((PRE_RE.test(e.label) || e.preX) && /(^| · )vorbestehend$/.test(e.detail || '')); }
@@ -933,7 +934,7 @@ function keyOf(e){
   if (e.label === 'Thoraxentlastung'){ const b = withPre(e.detail, false); return /links/.test(b) ? 'thl' : /rechts/.test(b) ? 'thr' : 'th'; }
   if (e.preX) return 'x' + e.id;
   return /^Intubation/.test(e.label) ? 'ett' : /^Venenzugang/.test(e.label) ? 'iv' : /^i\.o\./.test(e.label) ? 'io'
-       : /^eFONA/.test(e.label) ? 'efona' : /^Beatmungsgerät/.test(e.label) ? 'vent' : /^Mechanische/.test(e.label) ? 'mech' : '';
+       : /^eFONA/.test(e.label) ? 'efona' : /^Beatmungsgerät/.test(e.label) ? 'vent' : /^Mechanische/.test(e.label) ? 'mech' : /^Arterie/.test(e.label) ? 'art' : '';
 }
 const famOf = k => ['lt', 'lma', 'sga'].includes(k) ? 'sga' : k;
 function preName(e){
@@ -1009,7 +1010,8 @@ function sonstSheet(){
     { l: 'Mechanische Reanimationshilfe', disp: 'Mechanische Reanimations&shy;hilfe', cat: 'massnahme' }, m('Sonografie / POCUS'),
     { l: 'Thoraxentlastung', disp: 'Thorax&shy;entlastung', small: 'links', d: 'links', cat: 'massnahme', cls: 'side' },
     { l: 'Thoraxentlastung', disp: 'Thorax&shy;entlastung', small: 'rechts', d: 'rechts', cat: 'massnahme', cls: 'side' },
-    { l: 'Beginn Transport', cls: 'wide', cat: 'massnahme' },
+    { l: 'Arterie', small: 'art. Kanüle', d: 'arterielle Kanüle', cat: 'massnahme', after: e => askPre(e, '#bSonst') },
+    m('Beginn Transport'),
     { l: 'Freitext / Notiz …', cls: 'wide', fn: () => formSheet('Notiz', [{label:'Text'}], 'Dokumentieren', ([v]) => { if (v) addEntry('notiz', v); }) }
   ]);
 }
