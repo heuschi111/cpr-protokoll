@@ -1,7 +1,7 @@
 // Offline-Cache.
 // Startseite und Manifest: zuerst aus dem Netz (damit Updates und neue Icons sofort ankommen),
 // ohne Netz aus dem Cache. Alles andere: aus dem Cache, im Hintergrund aktualisiert.
-const CACHE = 'cpr-protokoll-v34';
+const CACHE = 'cpr-protokoll-v35';
 const FILES = ['./', './index.html', './manifest.json', './app-icon-180.png', './app-icon-192.png', './app-icon-512.png'];
 
 self.addEventListener('install', e => {

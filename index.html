@@ -843,12 +843,14 @@ function hideQuick(){ $('#qstrip').className = ''; qEntryId = null; clearTimeout
    ========================================================= */
 let sheetOpenedAt = 0;
 const sheetGuard = () => Date.now() - sheetOpenedAt < 450;
-function openSheet(title, html, bind){
-  sheetOpenedAt = Date.now();
-  $('#sheet').innerHTML = `<h2><span>${title}</span><button data-close aria-label="Schließen">✕</button></h2>${html}`;
+function openSheet(title, html, bind, keep){
+  const sh = $('#sheet'), top = keep ? sh.scrollTop : 0;
+  if (!keep) sheetOpenedAt = Date.now();
+  sh.innerHTML = `<h2><span>${title}</span><button data-close aria-label="Schließen">✕</button></h2>${html}`;
   $('#sheetWrap').classList.add('show');
-  $('#sheet').querySelector('[data-close]').onclick = closeSheet;
-  bind && bind($('#sheet'));
+  sh.querySelector('[data-close]').onclick = closeSheet;
+  bind && bind(sh);
+  sh.scrollTop = top;
 }
 function closeSheet(){ $('#sheetWrap').classList.remove('show'); $('#sheet').innerHTML = ''; }
 $('#sheetWrap').addEventListener('click', e => { if (sheetGuard()){ e.stopPropagation(); e.preventDefault(); return; } if (e.target.id === 'sheetWrap') closeSheet(); }, true);
@@ -1233,7 +1235,7 @@ function endSheet(){
 }
 
 let preOpen = false;
-function preSheet(){
+function preSheet(keep){
   if (!cur || endEntry()) return;
   const st = startOf(), pre = preOf();
   const hm = ts => fmtClock(ts).slice(0, 5);
@@ -1244,7 +1246,7 @@ function preSheet(){
     <div class="opts four">${[5,10,15,20].map(m => `<button class="opt${pre && Math.floor(pre / 60000) === m ? ' hl' : ''}" data-m="${m}">−${m} min</button>`).join('')}</div>
     <div class="sec">Oder Uhrzeit des Reanimationsbeginns</div>
     <div class="preclock">${clockHTML(def)}<button class="opt ok" data-ok>Übernehmen</button></div>
-    ${pre ? '<div class="btnrow"><button class="opt danger pdel" data-del>✕ Vor-CPR-Zeit entfernen</button></div>' : ''}
+    <div class="btnrow"${pre ? '' : ' style="visibility:hidden"'}><button class="opt danger pdel" data-del>✕ Vor-CPR-Zeit entfernen</button></div>
     <div class="padr"><span>Adrenalin vorher <small>gesamt</small></span>
       <div class="stp" data-adr><button data-d="-1" aria-label="weniger">−</button><span></span><button data-d="1" aria-label="mehr">+</button></div></div>
     <div class="padr shk"><span>Schocks vorher <small>Anzahl</small></span>
@@ -1273,18 +1275,18 @@ function preSheet(){
       sh.querySelectorAll('[data-am]').forEach(b => b.onclick = () => { setPreMed('amiodaron', +b.dataset.am); paintMed(); vib(20); });
       sh.querySelectorAll('[data-shk] button').forEach(b => b.onclick = () => { setPreMed('schock', Math.min(20, Math.max(0, preShocks() + +b.dataset.d))); paintMed(); vib(20); });
       paintMed();
-      sh.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { setPre(+b.dataset.m * 60000, `ca. ${b.dataset.m} min vor Start (geschätzt)`); preSheet(); });
+      sh.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { setPre(+b.dataset.m * 60000, `ca. ${b.dataset.m} min vor Start (geschätzt)`); preSheet(true); });
       sh.querySelector('[data-ok]').onclick = () => {
         const [h, m] = clockVal(sh.querySelector('[data-clock]')).split(':').map(Number);
         const d = new Date(st.ts); d.setHours(h, m, 0, 0);
         let ts = d.getTime();
         if (ts > st.ts && ts - st.ts > 12 * 3600000) ts -= 86400000;
         if (ts >= st.ts){ toast(`Uhrzeit muss vor ${hm(st.ts)} Uhr liegen`); return; }
-        setPre(st.ts - ts, `Beginn ${hm(ts)} Uhr`); preSheet();
+        setPre(st.ts - ts, `Beginn ${hm(ts)} Uhr`); preSheet(true);
       };
       const del = sh.querySelector('[data-del]');
-      if (del) del.onclick = () => { setPre(0); preSheet(); };
-    });
+      if (del) del.onclick = () => { if (!preOf()) return; setPre(0); preSheet(true); };
+    }, keep);
 }
 function doneHeader(sh){ const x = sh.querySelector('h2 [data-close]'); x.textContent = 'Fertig'; x.classList.add('done'); }
 function preMoreSheet(){
