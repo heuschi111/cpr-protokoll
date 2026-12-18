@@ -247,6 +247,7 @@ svg.f{fill:currentColor;stroke:none}
 .pre5 .opt{min-height:48px;hyphens:manual}
 .opt.pdel{min-height:38px;font-size:14px;padding:4px 10px;background:transparent;color:#ff9aa8;border-color:#5a2530}
 .padr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 10px;padding:6px 6px 6px 12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid #e3344b;border-radius:12px}
+.padr.shk{margin-top:-4px;background:#3a2f0a;border-color:#6b5512;border-left-color:#f5b400} .padr.shk>span{color:#ffe08a} .padr.shk small{color:#d9bf6a}
 .padr>span{font-size:14.5px;font-weight:800} .padr small{font-size:12px;font-weight:600;color:var(--mut)}
 .padr .stp{flex:none} .padr .stp button{width:44px;height:40px} .padr .stp span{min-width:62px;font-size:16px}
 .opt.pexp{width:100%;justify-content:flex-start;text-align:left;min-height:52px;font-size:14.5px;padding:8px 12px 8px 36px;position:relative;display:block;line-height:1.25}
@@ -454,7 +455,7 @@ function lastOf(cats, sess = cur){
   for (let i = sess.entries.length - 1; i >= 0; i--) if (list.includes(sess.entries[i].cat)) return sess.entries[i];
   return null;
 }
-function countOf(cat, sess = cur){ return sess ? sess.entries.filter(e => e.cat === cat).length : 0; }
+function countOf(cat, sess = cur){ return sess ? sess.entries.filter(e => e.cat === cat).reduce((a, e) => a + (e.preN || 1), 0) : 0; }
 function phase(){
   if (!cur) return 'idle';
   if (endEntry()) return 'ended';
@@ -1138,20 +1139,23 @@ function preName(e){
   const k = keyOf(e), it = PRE_ALL.find(x => x.k === k);
   return it ? it.n : k === 'sga' ? 'SGA' : e.label;
 }
+function preShocks(sess = cur){ const e = sess && sess.entries.find(x => x.preMed && x.cat === 'schock'); return e ? e.preN || 0 : 0; }
 function preMedMg(cat, sess = cur){ return sess ? sess.entries.filter(e => e.preMed && e.cat === cat).reduce((a, e) => a + mgOf(e), 0) : 0; }
 function setPreMed(cat, mg){
   if (!cur) return;
   cur.entries = cur.entries.filter(e => !(e.preMed && e.cat === cat));
   if (mg > 0){
     const st = startOf();
-    cur.entries.splice(cur.entries.indexOf(st) + 1, 0, { id: uid(), ts: st.ts, el: 0, cat, label: cat === 'adrenalin' ? 'Adrenalin' : 'Amiodaron', detail: `${fmtNum(mg)} mg`, preMed: true });
+    const e = cat === 'schock' ? { label: 'Defibrillation', detail: `${mg} ${mg === 1 ? 'Schock' : 'Schocks'}`, preN: mg }
+            : { label: cat === 'adrenalin' ? 'Adrenalin' : 'Amiodaron', detail: `${fmtNum(mg)} mg` };
+    cur.entries.splice(cur.entries.indexOf(st) + 1, 0, { id: uid(), ts: st.ts, el: 0, cat, ...e, preMed: true });
   }
   saveCur(); renderAll();
 }
 // Amiodaron-Gaben zählen (450 mg vorher = 2 Gaben, 300 mg vorher = 1 Gabe)
 function amioCount(sess = cur){ return sess ? sess.entries.filter(e => e.cat === 'amiodaron').reduce((a, e) => a + (e.preMed && mgOf(e) >= 450 ? 2 : 1), 0) : 0; }
 function preList(sess){
-  const rank = e => { if (e.preMed) return e.cat === 'adrenalin' ? 200 : 201; const i = PRE_ALL.findIndex(x => x.k === keyOf(e)); return i < 0 ? 99 : i; };
+  const rank = e => { if (e.preMed) return e.cat === 'adrenalin' ? 200 : e.cat === 'amiodaron' ? 201 : 202; const i = PRE_ALL.findIndex(x => x.k === keyOf(e)); return i < 0 ? 99 : i; };
   return sess.entries.filter(isPre).map((e, i) => [e, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
 }
 function togglePreItem(k, on){
@@ -1243,7 +1247,9 @@ function preSheet(){
     ${pre ? '<div class="btnrow"><button class="opt danger pdel" data-del>✕ Vor-CPR-Zeit entfernen</button></div>' : ''}
     <div class="padr"><span>Adrenalin vorher <small>gesamt</small></span>
       <div class="stp" data-adr><button data-d="-1" aria-label="weniger">−</button><span></span><button data-d="1" aria-label="mehr">+</button></div></div>
-    <button class="opt pexp${preOpen ? ' open' : ''}" data-exp>Weitere bei Eintreffen vorhandene Maßnahmen erfassen<small>optional${(n => n ? ` · ${n} erfasst` : '')(preList(cur).filter(e => !(e.preMed && e.cat === 'adrenalin')).length)}</small></button>
+    <div class="padr shk"><span>Schocks vorher <small>Anzahl</small></span>
+      <div class="stp" data-shk><button data-d="-1" aria-label="weniger">−</button><span></span><button data-d="1" aria-label="mehr">+</button></div></div>
+    <button class="opt pexp${preOpen ? ' open' : ''}" data-exp>Weitere bei Eintreffen vorhandene Maßnahmen erfassen<small>optional${(n => n ? ` · ${n} erfasst` : '')(preList(cur).filter(e => !(e.preMed && /^(adrenalin|schock)$/.test(e.cat))).length)}</small></button>
     <div class="pbox"${preOpen ? '' : ' hidden'}>
       <div class="pgrid2">${PRE_ITEMS.map(it => `<button class="opt pchk${cur.entries.some(e => isPre(e) && keyOf(e) === it.k) ? ' on' : ''}" data-pk="${it.k}">${it.disp || it.n}</button>`).join('')}
         <button class="opt hl pmore" data-more>＋ Weitere …${(n => n ? `<small>${n} angehakt</small>` : '')(preList(cur).filter(e => !e.preMed && !PRE_ITEMS.some(it => it.k === keyOf(e))).length)}</button></div>
@@ -1260,10 +1266,12 @@ function preSheet(){
       const paintMed = () => {
         const a = preMedMg('adrenalin'), m = preMedMg('amiodaron');
         sh.querySelector('[data-adr] span').textContent = a ? `${fmtNum(a)} mg` : '–';
+        sh.querySelector('[data-shk] span').textContent = preShocks() || '–';
         sh.querySelectorAll('[data-am]').forEach(b => b.classList.toggle('on', +b.dataset.am === m));
       };
       sh.querySelectorAll('[data-adr] button').forEach(b => b.onclick = () => { setPreMed('adrenalin', Math.min(20, Math.max(0, preMedMg('adrenalin') + +b.dataset.d))); paintMed(); vib(20); });
       sh.querySelectorAll('[data-am]').forEach(b => b.onclick = () => { setPreMed('amiodaron', +b.dataset.am); paintMed(); vib(20); });
+      sh.querySelectorAll('[data-shk] button').forEach(b => b.onclick = () => { setPreMed('schock', Math.min(20, Math.max(0, preShocks() + +b.dataset.d))); paintMed(); vib(20); });
       paintMed();
       sh.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { setPre(+b.dataset.m * 60000, `ca. ${b.dataset.m} min vor Start (geschätzt)`); preSheet(); });
       sh.querySelector('[data-ok]').onclick = () => {
@@ -1450,7 +1458,7 @@ function summarize(s){
   const zug = [...new Set(E.filter(e => /Venenzugang|i\.o\. Zugang/.test(e.label)).map(nm))];
   return {
     date: fmtDate(start.ts), beginClock: fmtClock(start.ts), endClock: end ? fmtClock(end.ts) : '–',
-    duration: fmtDur(durMs) + ' min', shocks: String(shocks.length),
+    duration: fmtDur(durMs) + ' min', shocks: String(countOf('schock', s)) + (preShocks(s) ? ` (davon ${preShocks(s)} vorher)` : ''),
     pre: preOf(s) ? `${Math.floor(preOf(s) / 60000)} min · gesamt ${fmtDur(durMs + preOf(s))} min` : '',
     adr: `${E.filter(e => e.cat === 'adrenalin' && !e.preMed).length}× · gesamt ${fmtNum(sum('adrenalin'))} mg${preMedMg('adrenalin', s) ? ` (davon ${fmtNum(preMedMg('adrenalin', s))} mg vorher)` : ''}`,
     amio: `${E.filter(e => e.cat === 'amiodaron' && !e.preMed).length}× · gesamt ${fmtNum(sum('amiodaron'))} mg${preMedMg('amiodaron', s) ? ` (davon ${fmtNum(preMedMg('amiodaron', s))} mg vorher)` : ''}`,
@@ -1500,7 +1508,7 @@ function protoText(s){
 function protoCSV(s){
   const q = v => `"${String(v).replace(/"/g, '""')}"`;
   return '﻿' + ['Datum;Uhrzeit;Laufzeit;Kategorie;Maßnahme;Details',
-    ...preList(s).map(e => [fmtDate(e.ts), '', '', CAT[e.cat]?.n || e.cat, preName(e), e.preMed ? 'vor Eintreffen verabreicht' : 'bei Eintreffen vorbestehend'].map(q).join(';')),
+    ...preList(s).map(e => [fmtDate(e.ts), '', '', CAT[e.cat]?.n || e.cat, preName(e), e.preMed ? (e.cat === 'schock' ? 'vor Eintreffen abgegeben' : 'vor Eintreffen verabreicht') : 'bei Eintreffen vorbestehend'].map(q).join(';')),
     ...s.entries.filter(e => !isPre(e)).map(e => [fmtDate(e.ts), fmtClock(e.ts), fmtEl(e, true), CAT[e.cat]?.n || e.cat, e.label, e.detail].map(q).join(';'))].join('\r\n');
 }
 function download(blob, name){
