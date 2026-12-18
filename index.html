@@ -47,15 +47,23 @@ svg.f{fill:currentColor;stroke:none}
 #newBtn{border:none;background:var(--panel2);font-size:22px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 #newBtn small{font-size:14px;color:var(--mut);font-weight:600}
 #run{display:flex;align-items:center;gap:10px;padding:8px 12px 10px 16px;min-height:106px}
-#run .tl{flex:1;min-width:0}
+#run .tl{flex:2;min-width:0}
 #run .lbl{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;white-space:nowrap}
-#totalVal{font-size:clamp(56px,19vw,86px);font-weight:900;line-height:.95;letter-spacing:-.02em}
+#totalVal{font-size:clamp(50px,15.5vw,76px);font-weight:900;line-height:.95;letter-spacing:-.02em;white-space:nowrap}
+#totalVal.long{font-size:clamp(40px,12vw,58px)}
 #cycLine{font-size:15px;font-weight:700;color:var(--mut);white-space:nowrap;margin-top:2px}
 #cycLine:empty{display:none}
 #cycLine b{color:var(--txt);font-size:20px;font-variant-numeric:tabular-nums}
-#pauseBtn{flex:none;width:80px;height:80px;border-radius:50%;border:2px solid #3a4656;background:#232c38;display:grid;place-items:center}
-#pauseBtn svg{width:40px;height:40px}
-#pauseBtn.on{background:var(--green);border-color:var(--green)}
+#preBox{flex:1;min-width:0;max-width:36%;align-self:stretch;margin:2px 0 6px;border-radius:14px;border:2px dashed #3a4656;background:#1a212b;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:center;padding:6px 8px;gap:2px;text-align:center}
+#preBox .pl{font-size:10.5px;font-weight:800;letter-spacing:.07em;color:var(--mut);text-transform:uppercase;white-space:nowrap}
+#preVal{font-size:14px;font-weight:800;color:#8fb8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#preBox hr{border:none;border-top:1px solid #2c3644;margin:3px 2px}
+#gesVal{font-size:clamp(22px,7vw,30px);font-weight:900;line-height:1;white-space:nowrap}
+#preBox.set{border-style:solid;border-color:#2c6aa5;background:#14263d}
+#preBox.set #preVal{color:#fff}
+#preBox:not(.set) #gesVal{color:var(--mut)}
+#timer.rosc #preBox{background:#0e2c1a;border-color:#1f6b3d}
 #cycBar{position:absolute;left:0;bottom:0;height:8px;background:var(--blue);transition:width .25s linear}
 #timer.warn{border-color:var(--orange)} #timer.warn #cycBar{background:var(--orange)}
 #timer.due{background:#4a0d17;border-color:var(--red);animation:pulse 1s infinite} #timer.due #cycBar{background:var(--red)} #timer.due #cycLine{color:#fff}
@@ -79,7 +87,7 @@ svg.f{fill:currentColor;stroke:none}
 #bRosc{background:var(--green)}
 #bRosc.rearrest{background:#a8122a}
 #bMed{background:var(--teal)} #bMed .bt{font-size:clamp(14px,4.3vw,20px)}
-#bAdr.due,#bAmio.due{animation:duePulse 1s infinite}
+#bAdr.due,#bAmio.due,#bSchock.due{animation:duePulse 1s infinite}
 #next{flex:none;position:relative;height:56px}
 .nx{height:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--blue);position:relative;overflow:hidden}
 .nl{font-size:14px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
@@ -179,12 +187,35 @@ svg.f{fill:currentColor;stroke:none}
 .tbtn{height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--mut);font-size:15px}
 .tbtn:active{background:#26364d;color:var(--txt)}
 .tsep{font-size:26px;font-weight:800;color:var(--mut)}
+.tclock input{border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);-webkit-user-select:text;user-select:text}
 .field input,.field select{height:50px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:18px;padding:0 12px;-webkit-user-select:text;user-select:text}
 .chk{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin-bottom:12px}
 .chk input{width:24px;height:24px}
 .btnrow{display:flex;gap:8px;margin-top:6px}
 .btnrow .opt{flex:1;text-align:center}
 .hint{font-size:13px;color:var(--mut);margin:8px 4px;line-height:1.4}
+.opts.four{grid-template-columns:repeat(4,minmax(0,1fr))} .opts.four .opt{text-align:center;padding:8px 4px}
+.preclock{display:flex;align-items:flex-end;gap:10px} .preclock .opt{flex:1;min-height:52px;text-align:center;margin-bottom:40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:2px 12px;margin-bottom:12px}
+.ch{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--cc,var(--mut));margin:14px 6px 7px}
+.ch::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--cc,var(--mut))}
+.srow{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 0;border-top:1px solid #222b36}
+.srow:first-child{border-top:none}
+.srow.sub{padding-left:14px;min-height:52px} .srow.sub .sl b{font-size:14.5px}
+.srow.dim{opacity:.4;pointer-events:none}
+.sl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sl b{font-size:15.5px;font-weight:800}
+.sl small{font-size:12.5px;color:var(--mut);font-weight:600;line-height:1.25}
+.tg{flex:none;width:58px;height:34px;border-radius:17px;border:none;background:#2a3340;position:relative;transition:background .15s}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#cfd6df;transition:transform .15s}
+.tg.on{background:var(--green)} .tg.on::after{transform:translateX(24px);background:#fff}
+.test{flex:none;height:34px;padding:0 11px;border-radius:17px;border:1px solid var(--line);background:var(--panel2);font-size:13px;font-weight:800;color:#bcd3f5}
+.test:active{background:#26364d}
+.stp{flex:none;display:flex;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stp button{width:40px;height:42px;border:none;background:none;font-size:22px;font-weight:800;color:var(--txt)}
+.stp button:active{background:#26364d}
+.stp span{min-width:62px;text-align:center;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vol{flex:none;width:46%;accent-color:var(--blue)}
 
 /* Protokoll-Ansicht */
 #proto{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column}
@@ -209,7 +240,7 @@ table.log tr{cursor:pointer}
 @keyframes flash{0%{filter:brightness(2.2)}100%{filter:none}}
 
 @media (max-height:760px){
-  #timer{min-height:100px} #run{min-height:96px} #totalVal{font-size:clamp(50px,15vw,64px)} #pauseBtn{width:64px;height:64px}
+  #timer{min-height:100px} #run{min-height:96px} #totalVal{font-size:clamp(46px,14vw,62px)} #totalVal.long{font-size:clamp(38px,11vw,50px)}
   #grid{grid-auto-rows:78px} .big{padding:5px 10px 6px} .big .since b{font-size:20px} .big .bt{font-size:17px} .big .bt svg{width:22px;height:22px} .mid{height:54px} .sm{height:44px} #next{height:50px} #nxVal{font-size:34px}
 }
 </style>
@@ -232,7 +263,7 @@ table.log tr{cursor:pointer}
         <div class="num" id="totalVal">00:00</div>
         <div id="cycLine"></div>
       </div>
-      <button id="pauseBtn" aria-label="Pause / Fortsetzen"></button>
+      <button id="preBox" aria-label="Reanimation schon vorher begonnen"><span class="pl">Vor-CPR</span><span id="preVal">＋ Zeit</span><hr><span class="pl">Gesamt</span><b class="num" id="gesVal">00:00</b></button>
     </div>
   </div>
 
@@ -297,7 +328,8 @@ table.log tr{cursor:pointer}
    ========================================================= */
 const LS_CUR = 'cpr_current', LS_ARCH = 'cpr_archive', LS_SET = 'cpr_settings';
 const DEF = { cycleSec: 120, prewarn: false, adrInt: 4, adrDose: 1, energy: 150, amio1: 300, amio2: 150,
-              vol: 0.9, vibrate: true, metroRate: 110, overdueRepeat: 20, adrRepeat: 60 };
+              vol: 0.9, vibrate: true, metroRate: 110, overdueRepeat: 20, adrRepeat: 60,
+              sndAnalyse: true, sndAdr: false, sndAmio: false };
 let S = Object.assign({}, DEF, load(LS_SET, {}));
 let cur = load(LS_CUR, null);   // laufender Einsatz
 
@@ -306,7 +338,7 @@ const CAT = {
   schock:{n:'Schock',c:'#f5b400'}, adrenalin:{n:'Adrenalin',c:'#e3344b'}, amiodaron:{n:'Amiodaron',c:'#7c4ddb'},
   medikament:{n:'Medikament',c:'#0b8fa6'}, airway:{n:'Airway',c:'#38bdf8'}, massnahme:{n:'Maßnahme',c:'#a3a3a3'},
   ursache:{n:'Ursache',c:'#d4a373'}, rosc:{n:'ROSC',c:'#16a34a'}, rearrest:{n:'Re-Arrest',c:'#a8122a'},
-  ende:{n:'Ende',c:'#f3f6f9'}, system:{n:'System',c:'#6b7280'}, notiz:{n:'Notiz',c:'#a3a3a3'}
+  ende:{n:'Ende',c:'#f3f6f9'}, vorcpr:{n:'Vor-CPR',c:'#5b8def'}, system:{n:'System',c:'#6b7280'}, notiz:{n:'Notiz',c:'#a3a3a3'}
 };
 
 function load(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d; }catch{ return d; } }
@@ -337,6 +369,12 @@ function phase(){
   const r = lastOf(['rosc','rearrest']);
   return r && r.cat === 'rosc' ? 'rosc' : 'arrest';
 }
+function startOf(sess = cur){ return sess && (sess.entries.find(e => e.cat === 'start') || sess.entries[0]); }
+function preOf(sess = cur){
+  const v = sess && sess.entries.find(e => e.cat === 'vorcpr'), st = startOf(sess);
+  return v && st ? Math.max(0, st.ts - v.ts) : 0;
+}
+function fmtEl(e, forceH){ return e.el < 0 ? '−' + fmtDur(-e.el, forceH) : fmtDur(e.el, forceH); }
 function cycleRef(){ return lastOf(['start','analyse','rearrest']); }
 function mgOf(e){ const m = /(\d+(?:[.,]\d+)?)\s*mg/i.exec(e.detail || ''); return m ? parseFloat(m[1].replace(',', '.')) : 0; }
 
@@ -410,6 +448,7 @@ function vib(p){ if (S.vibrate && navigator.vibrate) try{ navigator.vibrate(p); 
 const sound = {
   analyse(){ for (let i = 0; i < 3; i++){ tone(988, .22, i * .5, 'square'); tone(1319, .22, i * .5 + .24, 'square'); } vib([400,150,400,150,400]); },
   prewarn(){ tone(880, .15, 0, 'square', S.vol * .7); tone(880, .15, .25, 'square', S.vol * .7); vib(200); },
+  amiodaron(){ for (let i = 0; i < 2; i++){ tone(587, .18, i * .8, 'square'); tone(698, .18, i * .8 + .2, 'square'); tone(587, .3, i * .8 + .4, 'square'); } vib([200,100,200,100,200]); },
   adrenalin(){ for (let i = 0; i < 2; i++){ tone(784, .2, i * .9, 'square'); tone(659, .2, i * .9 + .22, 'square'); tone(523, .35, i * .9 + .44, 'square'); } vib([250,120,250,120,600]); }
 };
 
@@ -442,7 +481,7 @@ function metroToggle(force){
 /* =========================================================
    Rendering
    ========================================================= */
-const alarm = { main: null, pre: null, adr: null, lastRepeat: 0, adrLast: 0, adrFirst: null };
+const alarm = { main: null, pre: null, adr: null, lastRepeat: 0, adrLast: 0, adrFirst: null, amio: null };
 let qTimer = null, qEntryId = null;
 
 function lastAfterRearrest(cat){
@@ -457,6 +496,11 @@ function tick(){
   const now = Date.now(), el = elapsed(), ph = phase();
   $('#clock').textContent = new Date(now).toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit'});
   $('#totalVal').textContent = fmtDur(el);
+  $('#totalVal').classList.toggle('long', el >= 3600000);
+  const pre = preOf();
+  $('#preBox').classList.toggle('set', pre > 0);
+  $('#preVal').textContent = pre > 0 ? `+ ${Math.floor(pre / 60000)} min` : '＋ Zeit';
+  $('#gesVal').textContent = fmtDur(el + pre);
   const tm = $('#timer');
   tm.classList.remove('rosc','paused');
   if (cur && cur.paused && ph !== 'ended') tm.classList.add('paused');
@@ -476,33 +520,37 @@ function tick(){
     $('#nxBar').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / len))) + '%';
     if (cur.paused) nx.classList.add('paused'); else if (rem <= 0) nx.classList.add('due'); else if (rem <= 10000) nx.classList.add('soon');
     if (run){
-      if (S.prewarn && rem <= 10000 && rem > 0 && alarm.pre !== a.id){ alarm.pre = a.id; sound.prewarn(); }
-      if (rem <= 0 && alarm.main !== a.id){ alarm.main = a.id; alarm.lastRepeat = now; sound.analyse(); }
-      else if (rem <= 0 && S.overdueRepeat > 0 && now - alarm.lastRepeat > S.overdueRepeat * 1000){ alarm.lastRepeat = now; sound.analyse(); }
+      if (S.sndAnalyse && S.prewarn && rem <= 10000 && rem > 0 && alarm.pre !== a.id){ alarm.pre = a.id; sound.prewarn(); }
+      if (rem <= 0 && alarm.main !== a.id){ alarm.main = a.id; alarm.lastRepeat = now; if (S.sndAnalyse) sound.analyse(); }
+      else if (rem <= 0 && S.overdueRepeat > 0 && now - alarm.lastRepeat > S.overdueRepeat * 1000){ alarm.lastRepeat = now; if (S.sndAnalyse) sound.analyse(); }
     }
   } else {
     nx.classList.add('idle');
     $('#nxLbl').textContent = 'Nächste Analyse';
-    $('#nxVal').textContent = act ? 'startet mit 1. Analyse' : ph === 'rosc' ? 'ROSC' : '–';
+    $('#nxVal').textContent = act ? 'ab 1. Analyse' : ph === 'rosc' ? 'ROSC' : '–';
     $('#nxBar').style.width = '0%';
   }
 
-  // Adrenalin / Amiodaron: Fälligkeit am Button (Puls) + Ton für Adrenalin
+  // Schock / Adrenalin / Amiodaron: Fälligkeit am Button (Puls); Ton nur, wenn in den Einstellungen eingeschaltet
+  const lrh = act ? lastAfterRearrest(['analyse','rhythmus']) : null, lsh = lastOf('schock');
+  const shockDue = !!(lrh && /\b(VF|pVT)\b/.test(lrh.detail || '') && !(lsh && lsh.ts >= lrh.ts));
   const la = lastOf('adrenalin'); let adrDue = false;
   if (act && la){
     adrDue = el - la.el >= S.adrInt * 60000;
     if (run && adrDue){
-      if (alarm.adr !== la.id){ alarm.adr = la.id; alarm.adrLast = now; sound.adrenalin(); toast('Adrenalin fällig'); }
-      else if (S.adrRepeat > 0 && now - alarm.adrLast > S.adrRepeat * 1000){ alarm.adrLast = now; sound.adrenalin(); }
+      if (alarm.adr !== la.id){ alarm.adr = la.id; alarm.adrLast = now; if (S.sndAdr) sound.adrenalin(); toast('Adrenalin fällig'); }
+      else if (S.sndAdr && S.adrRepeat > 0 && now - alarm.adrLast > S.adrRepeat * 1000){ alarm.adrLast = now; sound.adrenalin(); }
     }
   } else if (act){
     const lr = lastOf(['analyse','rhythmus']), nonShock = lr && /PEA|Asystolie/.test(lr.detail);
     adrDue = !!(nonShock || nS >= 3);
-    if (adrDue && run && alarm.adrFirst !== cur.id){ alarm.adrFirst = cur.id; sound.adrenalin(); toast('Adrenalin fällig'); }
+    if (adrDue && run && alarm.adrFirst !== cur.id){ alarm.adrFirst = cur.id; if (S.sndAdr) sound.adrenalin(); toast('Adrenalin fällig'); }
   }
-  const nA = countOf('amiodaron');
+  const nA = countOf('amiodaron'), amioDue = !!(act && nA < 2 && nS >= (nA === 0 ? 3 : 5));
+  if (amioDue && run && alarm.amio !== cur.id + nA){ alarm.amio = cur.id + nA; if (S.sndAmio) sound.amiodaron(); }
+  $('#bSchock').classList.toggle('due', shockDue);
   $('#bAdr').classList.toggle('due', adrDue);
-  $('#bAmio').classList.toggle('due', !!(act && nA < 2 && nS >= (nA === 0 ? 3 : 5)));
+  $('#bAmio').classList.toggle('due', amioDue);
 
   // "seit letzter …"-Zeiten
   const since = (id, cat) => { const e = lastOf(cat); $(id).textContent = (e && ph !== 'idle') ? fmtShort(el - e.el) : '–'; };
@@ -523,10 +571,6 @@ function renderAll(){
   if (ph === 'ended'){ const e = endEntry(); $('#newBtn').innerHTML = `Beendet · ${fmtDur(e.el)} min<small>${esc(e.detail)} · tippen für neuen Einsatz</small>`; }
   if (ph !== 'arrest' && ph !== 'rosc') hideQuick();
 
-  $('#pauseBtn').innerHTML = (cur && cur.paused)
-    ? '<svg class="f" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'
-    : '<svg class="f" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
-  $('#pauseBtn').classList.toggle('on', !!(cur && cur.paused));
 
   ['#next','#grid','.sect','#row3'].forEach(s => $(s).classList.toggle('off', ph === 'ended'));
 
@@ -535,7 +579,7 @@ function renderAll(){
   $('#dAnalyse').textContent = lr && lr.detail ? `${countOf('analyse')}× · zuletzt ${lr.detail}` : (countOf('analyse') ? `${countOf('analyse')}×` : `startet ${fmtShort(S.cycleSec*1000)}-Zyklus`);
   $('#dSchock').textContent = nS === 0 ? 'noch kein Schock' : nS === 1 ? '1 Schock abgegeben' : `${nS} Schocks abgegeben`;
   const sumAdr = cur ? cur.entries.filter(e => e.cat === 'adrenalin').reduce((a, e) => a + mgOf(e), 0) : 0;
-  $('#dAdr').textContent = nAdr ? `${nAdr}× · gesamt ${fmtNum(sumAdr)} mg` : `${fmtNum(S.adrDose)} mg · Ton nach ${fmtNum(S.adrInt)} min`;
+  $('#dAdr').textContent = nAdr ? `${nAdr}× · gesamt ${fmtNum(sumAdr)} mg` : `${fmtNum(S.adrDose)} mg · alle ${fmtNum(S.adrInt)} min`;
   const sumAm = cur ? cur.entries.filter(e => e.cat === 'amiodaron').reduce((a, e) => a + mgOf(e), 0) : 0;
   const needAm = nAm === 0 ? 3 : 5;
   $('#dAmio').textContent = nAm >= 2 ? `max. erreicht · ${fmtNum(sumAm)} mg` : `${nAm ? nAm + '× · ' : ''}${nextAmio()} mg · ${nS >= needAm ? 'jetzt fällig' : 'ab ' + needAm + '. Schock'}`;
@@ -647,19 +691,14 @@ $('#bHits').onclick = hitsSheet;
 $('#bEnde').onclick = endSheet;
 $('#undoBtn').onclick = undoLast;
 
-$('#pauseBtn').onclick = () => {
-  if (!cur || endEntry()) return;
-  const now = Date.now();
-  if (cur.paused){ cur.runStart = now; cur.paused = false; addEntry('system', 'Timer fortgesetzt', '', {silent:true}); }
-  else { cur.accum += now - cur.runStart; cur.paused = true; addEntry('system', 'Timer pausiert', '', {silent:true}); }
-  saveCur(); renderAll();
-};
-$('#resetBtn').onclick = () => {
-  if (!cur) return;
+$('#preBox').onclick = preSheet;
+function resetFlow(){
+  if (!cur){ closeSheet(); return; }
   confirmSheet('Einsatz zurücksetzen?', 'Timer und Anzeige werden geleert. Das bisherige Protokoll wird vorher im Archiv gespeichert.', 'Zurücksetzen', () => {
     archiveSave(cur); cur = null; localStorage.removeItem(LS_CUR); metroToggle(false); keepAwake(false); renderAll(); toast('Zurückgesetzt · Protokoll im Archiv');
   }, true);
-};
+}
+$('#resetBtn').onclick = resetFlow;
 bindPress($('#metroBtn'), () => metroToggle(), () => optSheet('Metronom-Frequenz', [100,105,110,115,120].map(r => ({
   l: `${r} / min`, cls: r === S.metroRate ? 'hl' : '', fn: () => { S.metroRate = r; saveSet(); closeSheet(); renderMetro(); }
 }))));
@@ -717,22 +756,29 @@ function optSheet(title, items, cols = 2){
   }));
 }
 
+function clockHTML(value, attrs = ''){
+  return `<div class="tclock" ${attrs} data-clock>${String(value).split(':').map((v, k) =>
+      `${k ? '<span class="tsep">:</span>' : ''}<div class="tcol" data-max="${k ? 59 : 23}"><button type="button" class="tbtn" data-d="1">▲</button><input inputmode="numeric" maxlength="2" value="${esc(v)}"><button type="button" class="tbtn" data-d="-1">▼</button></div>`).join('')}</div>`;
+}
+function bindClocks(sh){
+  sh.querySelectorAll('.tcol').forEach(c => {
+    const inp = c.querySelector('input'), max = +c.dataset.max;
+    const norm = n => String(((n % (max + 1)) + max + 1) % (max + 1)).padStart(2, '0');
+    c.querySelectorAll('.tbtn').forEach(b => b.onclick = () => { inp.value = norm((parseInt(inp.value, 10) || 0) + +b.dataset.d); });
+    inp.onfocus = () => inp.select();
+    inp.onblur = () => { inp.value = norm(Math.min(max, parseInt(inp.value, 10) || 0)); };
+  });
+}
+function clockVal(el){ return [...el.querySelectorAll('input')].map(x => String(parseInt(x.value, 10) || 0).padStart(2, '0')).join(':'); }
 function formSheet(title, fields, okLabel, onOk, extraBtn){
-  const clock = (f, i) => `<div class="field"><label>${f.label}</label><div class="tclock" data-f="${i}" data-clock>${String(f.value).split(':').map((v, k) =>
-      `${k ? '<span class="tsep">:</span>' : ''}<div class="tcol" data-max="${k ? 59 : 23}"><button type="button" class="tbtn" data-d="1">▲</button><input inputmode="numeric" maxlength="2" value="${esc(v)}"><button type="button" class="tbtn" data-d="-1">▼</button></div>`).join('')}</div></div>`;
+  const clock = (f, i) => `<div class="field"><label>${f.label}</label>${clockHTML(f.value, `data-f="${i}"`)}</div>`;
   const html = fields.map((f, i) => f.type === 'clock' ? clock(f, i) : `<div class="field"><label>${f.label}</label>
       <input data-f="${i}" type="${f.type || 'text'}" ${f.step ? `step="${f.step}"` : ''} ${f.mode ? `inputmode="${f.mode}"` : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.ph || '')}"></div>`).join('')
     + `<div class="btnrow">${extraBtn ? `<button class="opt danger" data-x>${extraBtn.label}</button>` : ''}<button class="opt ok" data-ok>${okLabel}</button></div>`;
   openSheet(title, html, sh => {
     const first = sh.querySelector('[data-f]'); if (first && fields[0].focus !== false) setTimeout(() => first.focus(), 80);
-    sh.querySelectorAll('.tcol').forEach(c => {
-      const inp = c.querySelector('input'), max = +c.dataset.max;
-      const norm = n => String(((n % (max + 1)) + max + 1) % (max + 1)).padStart(2, '0');
-      c.querySelectorAll('.tbtn').forEach(b => b.onclick = () => { inp.value = norm((parseInt(inp.value, 10) || 0) + +b.dataset.d); });
-      inp.onfocus = () => inp.select();
-      inp.onblur = () => { inp.value = norm(Math.min(max, parseInt(inp.value, 10) || 0)); };
-    });
-    const valOf = el => el.hasAttribute('data-clock') ? [...el.querySelectorAll('input')].map(x => String(parseInt(x.value, 10) || 0).padStart(2, '0')).join(':') : el.value.trim();
+    bindClocks(sh);
+    const valOf = el => el.hasAttribute('data-clock') ? clockVal(el) : el.value.trim();
     sh.querySelector('[data-ok]').onclick = () => { const vals = [...sh.querySelectorAll('[data-f]')].map(valOf); closeSheet(); onOk(vals); };
     if (extraBtn) sh.querySelector('[data-x]').onclick = () => { closeSheet(); extraBtn.fn(); };
   });
@@ -832,37 +878,103 @@ function endSheet(){
     { l: 'ROSC – Transport', small: 'Patient mit Spontankreislauf', cls: 'ok', fn: fin('ROSC – Transport') },
     { l: 'Abbruch – Tod festgestellt', cls: 'danger', fn: fin('Abbruch – Tod festgestellt') },
     { l: 'Übergabe / laufende Reanimation', small: 'z. B. Transport unter CPR', fn: fin('Übergabe unter laufender Reanimation') },
-    { l: 'Abbrechen', fn: closeSheet }
+    { l: 'Einsatz abbrechen / zurücksetzen', small: 'Timer und Anzeige leeren, bisheriges Protokoll ins Archiv', fn: resetFlow },
+    { l: 'Zurück', fn: closeSheet }
   ], 1);
 }
 
+function preSheet(){
+  if (!cur || endEntry()) return;
+  const st = startOf(), pre = preOf();
+  const hm = ts => fmtClock(ts).slice(0, 5);
+  const def = hm(st.ts - (pre || 10 * 60000));
+  openSheet('Vor-CPR-Zeit', `
+    <p class="hint" style="margin-top:0">Z. B. Ersthelfer-CPR, später eingetroffen oder Übernahme im Schockraum. Der Timer läuft normal weiter, zusätzlich wird die <b>Gesamt-Reanimationszeit</b> angezeigt. Start dieses Timers: <b>${hm(st.ts)} Uhr</b>.</p>
+    <div class="sec">Ungefähr – vor Start dieses Timers</div>
+    <div class="opts four">${[5,10,15,20].map(m => `<button class="opt${pre && Math.floor(pre / 60000) === m ? ' hl' : ''}" data-m="${m}">−${m} min</button>`).join('')}</div>
+    <div class="sec">Oder Uhrzeit des Reanimationsbeginns</div>
+    <div class="preclock">${clockHTML(def)}<button class="opt ok" data-ok>Übernehmen</button></div>
+    ${pre ? '<div class="btnrow"><button class="opt danger" data-del>Vor-CPR-Zeit entfernen</button></div>' : ''}`,
+    sh => {
+      bindClocks(sh);
+      sh.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { closeSheet(); setPre(+b.dataset.m * 60000, `ca. ${b.dataset.m} min vor Start (geschätzt)`); });
+      sh.querySelector('[data-ok]').onclick = () => {
+        const [h, m] = clockVal(sh.querySelector('[data-clock]')).split(':').map(Number);
+        const d = new Date(st.ts); d.setHours(h, m, 0, 0);
+        let ts = d.getTime();
+        if (ts > st.ts && ts - st.ts > 12 * 3600000) ts -= 86400000;
+        if (ts >= st.ts){ toast(`Uhrzeit muss vor ${hm(st.ts)} Uhr liegen`); return; }
+        closeSheet(); setPre(st.ts - ts, `Beginn ${hm(ts)} Uhr`);
+      };
+      const del = sh.querySelector('[data-del]');
+      if (del) del.onclick = () => { closeSheet(); setPre(0); };
+    });
+}
+function setPre(ms, detail){
+  if (!cur) return;
+  cur.entries = cur.entries.filter(e => e.cat !== 'vorcpr');
+  if (ms > 0){
+    const st = startOf();
+    cur.entries.unshift({ id: uid(), ts: st.ts - ms, el: -ms, cat: 'vorcpr', label: 'Reanimationsbeginn vor Timer-Start', detail });
+    toast(`Vor-CPR: ${Math.floor(ms / 60000)} min`, false, 'Gesamtzeit wird mitgezählt');
+  } else toast('Vor-CPR-Zeit entfernt');
+  saveCur(); renderAll();
+}
+
 function settingsSheet(){
-  const f = (k, label, extra = '') => `<div class="field"><label>${label}</label><input data-k="${k}" type="number" inputmode="decimal" value="${S[k]}" ${extra}></div>`;
+  const tg = (k, label, sub, test) => `<div class="srow"><div class="sl"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</div>${test ? `<button class="test" data-test="${test}">▶ Test</button>` : ''}<button class="tg${S[k] ? ' on' : ''}" data-t="${k}" aria-label="${label}"></button></div>`;
+  const st = (k, label, sub, step, min, max, unit, cls = '') => `<div class="srow ${cls}" data-row="${k}"><div class="sl"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</div>
+      <div class="stp" data-k="${k}" data-step="${step}" data-min="${min}" data-max="${max}" data-unit="${unit}"><button data-d="-1" aria-label="weniger">−</button><span></span><button data-d="1" aria-label="mehr">+</button></div></div>`;
   openSheet('Einstellungen', `
-    ${f('cycleSec','Zykluslänge (Sekunden)','step="10" min="30"')}
-    <label class="chk"><input type="checkbox" data-c="prewarn" ${S.prewarn ? 'checked' : ''}> Vorwarnung 10 s vor Analyse</label>
-    ${f('overdueRepeat','Signal wiederholen, solange Analyse fällig (alle … s, 0 = aus)')}
-    ${f('adrInt','Adrenalin-Hinweis nach (Minuten)','step="0.5"')}
-    ${f('adrRepeat','Adrenalin-Ton wiederholen, solange fällig (alle … s, 0 = aus)')}
-    ${f('adrDose','Adrenalin-Standarddosis (mg)','step="0.1"')}
-    ${f('amio1','Amiodaron 1. Gabe (mg)')}
-    ${f('amio2','Amiodaron 2. Gabe (mg)')}
-    ${f('metroRate','Metronom (pro Minute, 100–120)','min="80" max="140"')}
-    <div class="field"><label>Lautstärke</label><input data-k="vol" type="range" min="0.1" max="1" step="0.05" value="${S.vol}" style="padding:0"></div>
-    <label class="chk"><input type="checkbox" data-c="vibrate" ${S.vibrate ? 'checked' : ''}> Vibration bei Signalen</label>
-    <div class="btnrow"><button class="opt" data-test>Ton Analyse</button><button class="opt" data-test2>Ton Adrenalin</button></div>
-    <div class="btnrow"><button class="opt" data-def>Standard</button><button class="opt ok" data-ok>Speichern</button></div>
-    <p class="hint">Tipp: Medienlautstärke am Handy hochstellen, die Töne laufen darüber. Der Bildschirm bleibt während einer Reanimation an.<br>
+    <div class="ch" style="--cc:#5b8def">Analyse</div>
+    <div class="card">
+      ${tg('sndAnalyse', 'Analyse-Ton', 'wenn der Zyklus abgelaufen ist', 'analyse')}
+      ${tg('prewarn', 'Vorwarnung', '10 s vorher kurzer Doppelton')}
+      ${st('overdueRepeat', 'Wiederholen', 'solange die Analyse fällig ist', 5, 0, 120, 's', 'sub')}
+      ${st('cycleSec', 'Zykluslänge', 'bis zur nächsten Analyse', 10, 30, 300, 's')}
+    </div>
+    <div class="ch" style="--cc:#e3344b">Adrenalin</div>
+    <div class="card">
+      ${tg('sndAdr', 'Adrenalin-Ton', 'aus = Button blinkt nur', 'adrenalin')}
+      ${st('adrRepeat', 'Wiederholen', 'solange Adrenalin fällig ist', 15, 0, 300, 's', 'sub')}
+      ${st('adrInt', 'Intervall', 'fällig nach … Minuten', 0.5, 2, 6, 'min')}
+      ${st('adrDose', 'Standarddosis', 'kurzer Tipp auf Adrenalin', 0.1, 0.1, 2, 'mg')}
+    </div>
+    <div class="ch" style="--cc:#9775fa">Amiodaron</div>
+    <div class="card">
+      ${tg('sndAmio', 'Amiodaron-Ton', 'aus = Button blinkt nur', 'amiodaron')}
+      ${st('amio1', '1. Gabe', 'nach dem 3. Schock', 50, 50, 600, 'mg')}
+      ${st('amio2', '2. Gabe', 'nach dem 5. Schock', 50, 50, 600, 'mg')}
+    </div>
+    <div class="ch" style="--cc:#22b8cf">Allgemein</div>
+    <div class="card">
+      <div class="srow"><div class="sl"><b>Lautstärke</b><small>Medienlautstärke am Handy hochstellen</small></div><input class="vol" data-vol type="range" min="0.1" max="1" step="0.05" value="${S.vol}"></div>
+      ${tg('vibrate', 'Vibration bei Signalen')}
+      ${st('metroRate', 'Metronom', 'Kompressionen pro Minute', 5, 100, 120, '/min')}
+    </div>
+    <div class="btnrow"><button class="opt" data-def>Standardwerte</button><button class="opt ok" data-ok>Fertig</button></div>
+    <p class="hint">Änderungen gelten sofort. Ist ein Ton ausgeschaltet, blinkt nur der Button. Der Bildschirm bleibt während einer Reanimation an.<br>
     Zum Installieren: in Chrome ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“. Alle Daten bleiben nur auf diesem Gerät.</p>`,
     sh => {
-      const read = () => {
-        sh.querySelectorAll('[data-k]').forEach(i => { const v = parseFloat(String(i.value).replace(',', '.')); if (!isNaN(v)) S[i.dataset.k] = v; });
-        sh.querySelectorAll('[data-c]').forEach(i => S[i.dataset.c] = i.checked);
+      const commit = () => { saveSet(); renderAll(); paint(); };
+      const paint = () => {
+        sh.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', !!S[b.dataset.t]));
+        sh.querySelectorAll('.stp').forEach(x => x.querySelector('span').textContent = S[x.dataset.k] === 0 && x.dataset.min === '0' ? 'aus' : `${fmtNum(S[x.dataset.k])} ${x.dataset.unit}`);
+        sh.querySelector('[data-row="adrRepeat"]').classList.toggle('dim', !S.sndAdr);
+        sh.querySelector('[data-row="overdueRepeat"]').classList.toggle('dim', !S.sndAnalyse);
+        sh.querySelector('[data-t="prewarn"]').closest('.srow').classList.toggle('dim', !S.sndAnalyse);
       };
-      sh.querySelector('[data-test]').onclick = () => { read(); sound.analyse(); };
-      sh.querySelector('[data-test2]').onclick = () => { read(); sound.adrenalin(); };
-      sh.querySelector('[data-def]').onclick = () => { S = Object.assign({}, DEF); saveSet(); closeSheet(); renderAll(); toast('Standardwerte geladen'); };
-      sh.querySelector('[data-ok]').onclick = () => { read(); S.cycleSec = Math.max(30, S.cycleSec); saveSet(); closeSheet(); renderAll(); toast('Gespeichert'); };
+      sh.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { S[b.dataset.t] = !S[b.dataset.t]; vib(20); commit(); });
+      sh.querySelectorAll('.stp').forEach(x => x.querySelectorAll('button').forEach(b => b.onclick = () => {
+        const step = +x.dataset.step, v = Math.round((S[x.dataset.k] + step * +b.dataset.d) / step) * step;
+        S[x.dataset.k] = Math.round(Math.min(+x.dataset.max, Math.max(+x.dataset.min, v)) * 100) / 100; commit();
+      }));
+      sh.querySelectorAll('[data-test]').forEach(b => b.onclick = () => sound[b.dataset.test]());
+      sh.querySelector('[data-vol]').oninput = e => { S.vol = parseFloat(e.target.value); saveSet(); };
+      sh.querySelector('[data-vol]').onchange = () => sound.prewarn();
+      sh.querySelector('[data-def]').onclick = () => { const lp = S.lastPad; S = Object.assign({}, DEF, { lastPad: lp }); sh.querySelector('[data-vol]').value = S.vol; commit(); toast('Standardwerte geladen'); };
+      sh.querySelector('[data-ok]').onclick = closeSheet;
+      paint();
     });
 }
 
@@ -879,7 +991,7 @@ function editEntry(sess, id){
       const nd = new Date(e.ts); nd.setHours(+m[1], +m[2], +(m[3] || 0), 0);
       let nts = nd.getTime();
       if (nts - e.ts > 12 * 3600e3) nts -= 24 * 3600e3; else if (e.ts - nts > 12 * 3600e3) nts += 24 * 3600e3;
-      const delta = nts - e.ts; e.ts = nts; e.el = Math.max(0, e.el + delta);
+      const delta = nts - e.ts; e.ts = nts; e.el = e.cat === 'vorcpr' ? Math.min(0, e.el + delta) : Math.max(0, e.el + delta);
       sess.entries.sort((a, b) => a.ts - b.ts);
     }
     if (l) e.label = l; e.detail = d;
@@ -930,7 +1042,7 @@ function archiveSheet(){
    ========================================================= */
 let protoSess = null;
 function summarize(s){
-  const E = s.entries, start = E.find(e => e.cat === 'start') || E[0], end = E.find(e => e.cat === 'ende');
+  const E = s.entries, start = startOf(s), end = E.find(e => e.cat === 'ende');
   const isCur = cur && s.id === cur.id;
   const durMs = end ? end.el : (isCur ? elapsed() : (E[E.length - 1]?.el || 0));
   const sum = cat => E.filter(e => e.cat === cat).reduce((a, e) => a + mgOf(e), 0);
@@ -941,6 +1053,7 @@ function summarize(s){
   return {
     date: fmtDate(start.ts), beginClock: fmtClock(start.ts), endClock: end ? fmtClock(end.ts) : '–',
     duration: fmtDur(durMs) + ' min', shocks: String(shocks.length),
+    pre: preOf(s) ? `${Math.floor(preOf(s) / 60000)} min · gesamt ${fmtDur(durMs + preOf(s))} min` : '',
     adr: `${E.filter(e => e.cat === 'adrenalin').length}× · gesamt ${fmtNum(sum('adrenalin'))} mg`,
     amio: `${E.filter(e => e.cat === 'amiodaron').length}× · gesamt ${fmtNum(sum('amiodaron'))} mg`,
     rosc: rosc ? `${fmtClock(rosc.ts)} (nach ${fmtDur(rosc.el)} min)` : 'nein',
@@ -949,7 +1062,7 @@ function summarize(s){
   };
 }
 function summaryRows(sm){
-  return [['Datum', sm.date], ['Beginn', sm.beginClock], ['Ende', sm.endClock], ['Dauer', sm.duration], ['Schocks', sm.shocks],
+  return [['Datum', sm.date], ['Beginn', sm.beginClock], ['Ende', sm.endClock], ['Dauer', sm.duration], ...(sm.pre ? [['Vor-CPR', sm.pre]] : []), ['Schocks', sm.shocks],
           ['Adrenalin', sm.adr], ['Amiodaron', sm.amio], ['Erster ROSC', sm.rosc], ['Atemweg', sm.airway], ['Zugang', sm.access], ['Ergebnis', sm.outcome]];
 }
 function openProto(sess){
@@ -965,7 +1078,7 @@ function openProto(sess){
   $('#protoTitle').textContent = `Protokoll ${sm.date}`;
   body.innerHTML = `<dl class="sum">${summaryRows(sm).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     <table class="log"><thead><tr><th>Uhrzeit</th><th>Laufzeit</th><th>Maßnahme</th></tr></thead><tbody>
-    ${sess.entries.map(e => `<tr data-id="${e.id}"><td class="c num">${fmtClock(e.ts)}</td><td class="c num">${fmtDur(e.el)}</td>
+    ${sess.entries.map(e => `<tr data-id="${e.id}"><td class="c num">${fmtClock(e.ts)}</td><td class="c num">${fmtEl(e)}</td>
       <td><span class="tag" style="background:${CAT[e.cat]?.c || '#888'}"></span><b>${esc(e.label)}</b>${e.detail ? ' · ' + esc(e.detail) : ''}</td></tr>`).join('')}
     </tbody></table><p class="hint">Eintrag antippen, um Uhrzeit oder Inhalt zu korrigieren.</p>`;
   body.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => editEntry(sess, tr.dataset.id));
@@ -980,12 +1093,12 @@ function protoText(s){
   const sm = summarize(s);
   return ['REANIMATIONSPROTOKOLL', ...summaryRows(sm).map(([k, v]) => `${k}: ${v}`), '',
     'Uhrzeit   Laufzeit  Maßnahme',
-    ...s.entries.map(e => `${fmtClock(e.ts)}  ${fmtDur(e.el).padStart(7)}  ${e.label}${e.detail ? ' – ' + e.detail : ''}`)].join('\n');
+    ...s.entries.map(e => `${fmtClock(e.ts)}  ${fmtEl(e).padStart(7)}  ${e.label}${e.detail ? ' – ' + e.detail : ''}`)].join('\n');
 }
 function protoCSV(s){
   const q = v => `"${String(v).replace(/"/g, '""')}"`;
   return '﻿' + ['Datum;Uhrzeit;Laufzeit;Kategorie;Maßnahme;Details',
-    ...s.entries.map(e => [fmtDate(e.ts), fmtClock(e.ts), fmtDur(e.el, true), CAT[e.cat]?.n || e.cat, e.label, e.detail].map(q).join(';'))].join('\r\n');
+    ...s.entries.map(e => [fmtDate(e.ts), fmtClock(e.ts), fmtEl(e, true), CAT[e.cat]?.n || e.cat, e.label, e.detail].map(q).join(';'))].join('\r\n');
 }
 function download(blob, name){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -1013,7 +1126,7 @@ $('#txtCopy').onclick = async () => {
    PDF-Erzeugung (ohne externe Bibliothek, A4, Helvetica)
    ========================================================= */
 function pdfStr(s){
-  s = String(s).replace(/[–—]/g, '-').replace(/₂/g, '2').replace(/[„“”]/g, '"').replace(/…/g, '...').replace(/[‘’]/g, "'");
+  s = String(s).replace(/[–—−]/g, '-').replace(/＋/g, '+').replace(/₂/g, '2').replace(/[„“”]/g, '"').replace(/…/g, '...').replace(/[‘’]/g, "'");
   let o = '';
   for (const ch of s){
     const c = ch.charCodeAt(0);
@@ -1104,7 +1217,7 @@ function buildPDF(s){
     if (y - rh < M + 28) newPage(false);
     if (idx % 2 === 0) R(M, y - rh + 13, W - 2 * M, rh, '0.968 0.973 0.980');
     T(cols[0] + 6, y, fmtClock(e.ts), 10);
-    T(cols[1] + 6, y, fmtDur(e.el), 10, false, GRAY);
+    T(cols[1] + 6, y, fmtEl(e), 10, false, GRAY);
     DOT(cols[2] + 10, y + 3.5, 3.3, e.cat === 'ende' ? DARK : rgbOf(CAT[e.cat]?.c || '#888888'));
     ml.forEach((ln, i) => T(cols[2] + 20, y - i * 13, ln, 10, KEY.includes(e.cat) && i === 0));
     dl.forEach((ln, i) => T(cols[3] + 6, y - i * 13, ln, 10, false, SOFT));
@@ -1145,6 +1258,7 @@ function buildPDF(s){
 /* =========================================================
    Start
    ========================================================= */
+if (cur && cur.paused && !endEntry()){ cur.runStart = Date.now(); cur.paused = false; saveCur(); }
 renderAll();
 setInterval(tick, 250);
 if (['arrest','rosc'].includes(phase())) keepAwake(true);
