@@ -139,7 +139,9 @@ svg.f{fill:currentColor;stroke:none}
 #vecPop.show{display:block;animation:popIn .15s ease-out}
 #vecPop::before{content:'';position:absolute;left:var(--ax,50%);top:-9px;width:14px;height:14px;background:#2e2606;border:2px solid #f5c400;border-bottom:none;border-right:none;transform:translateX(-50%) rotate(45deg)}
 #vecPop .t{font-size:17px;font-weight:900;color:#ffe066;margin:0 2px 2px}
-#vecPop .s{font-size:13px;color:#f3e6b0;margin:0 2px 8px;line-height:1.3}
+#vecPop .s{font-size:13px;color:#f3e6b0;margin:0 2px 2px;line-height:1.3}
+#vecPop .t{padding-right:44px}
+#vecPop .vx{position:absolute;top:6px;right:6px;width:40px;height:40px;min-height:0;font-size:17px;border-radius:10px}
 #vecPop .s b{color:#ffe066}
 #vecPop .s .ar{display:block;margin-top:5px;font-weight:800;color:#ffe066}
 #vecPop .b{display:flex;gap:6px}
@@ -407,7 +409,7 @@ table.log tr{cursor:pointer}
 </div>
 
 <div id="prePop"><div class="t"><b id="prePopT"></b> – schon vorbestehend?</div><div class="b"><button class="y" data-v="1">vorbestehend</button><button data-v="0">neu</button></div></div>
-<div id="vecPop"><div class="t" id="vecT"></div><div class="s" id="vecWhy"></div><div class="b" id="vecB"></div></div>
+<div id="vecPop"><button class="vx" data-x aria-label="Schließen">✕</button><div class="t" id="vecT"></div><div class="s" id="vecWhy"></div></div>
 <div id="ecprPop"><div class="t">eCPR?</div><div class="s" id="ecprWhy"></div><div class="b"><button class="y" data-go>Kriterien prüfen</button><button data-x aria-label="Schließen" style="width:46px">✕</button></div></div>
 <div id="toast"><div class="tt"><span id="toastTxt"></span><span id="toastSub"></span></div><button id="toastUndo">Rückgängig</button></div>
 
@@ -663,7 +665,8 @@ function tick(){
   $('#bSchock').classList.toggle('due', shockDue);
   const vMile = nS >= 3 ? (nS % 2 ? nS : nS - 1) : 0;
   if (act && vMile > (cur.vecAsked || 0) && !$('#sheetWrap').classList.contains('show')){
-    cur.vecAsked = vMile; saveCur(); showVecPop(nS);
+    cur.vecAsked = vMile; saveCur();
+    if (vMile === 3 || !vecDone()) showVecPop(nS);
   }
   if (act && !cur.ecprAsked && !lastOf('ecpr') && (el + preOf() >= 600000 || nS >= 3) && !$('#sheetWrap').classList.contains('show') && !$('#vecPop').classList.contains('show')){
     cur.ecprAsked = true; saveCur();
@@ -1123,20 +1126,20 @@ function padOf(){
   const e = cur && [...cur.entries].reverse().find(x => x.cat === 'schock' && !x.preMed && /^(anterolateral|anteroposterior|DSED)/.test(x.detail || ''));
   return e ? e.detail : null;
 }
+// Vector Change bzw. DSED schon erfolgt? (in diesem Einsatz dokumentierte Pad-Positionen)
+function vecDone(){
+  const pads = cur ? cur.entries.filter(e => e.cat === 'schock' && !e.preMed).map(e => e.detail || '') : [];
+  return pads.some(d => /^DSED/.test(d)) || (pads.some(d => /^anterolateral/.test(d)) && pads.some(d => /^anteroposterior/.test(d)));
+}
 function showVecPop(n){
   const pop = $('#vecPop'), r = $('#bSchock').getBoundingClientRect();
-  const lp = padOf() || 'anterolateral';
-  const to = /anterolateral/.test(lp) ? ['a.p.', 'anteroposterior'] : ['a.l.', 'anterolateral'];
-  const dsed = n >= 5;
-  $('#vecT').textContent = dsed ? 'Vector Change? DSED?' : 'Vector Change?';
-  $('#vecWhy').innerHTML = `${n} Schocks ohne Erfolg. Erwäge beim <b>nächsten Schock</b> ${dsed ? 'Vector Change oder DSED' : 'Vector Change'}.
-    <span class="ar">➜ bis zur nächsten Analyse ${dsed ? '2. Defibrillator bzw. ' : ''}zweites Paar Pads kleben</span>`;
-  $('#vecB').innerHTML = `<button class="y" data-p="${to[1]}">Vector Change<small>→ ${to[0]}</small></button>${dsed ? `<button class="y" data-p="DSED (Double Sequential External Defibrillation)">DSED</button>` : ''}<button data-x aria-label="Schließen" style="width:46px">✕</button>`;
-  pop.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
-    cur.nextPad = b.dataset.p; saveCur(); hideVecPop(); vib(35);
-    toast(`Nächster Schock: ${b.dataset.p.startsWith('DSED') ? 'DSED' : to[0]}`, false, 'zweites Paar Pads kleben · wird vorausgewählt');
-  });
-  pop.querySelector('[data-x]').onclick = hideVecPop;
+  const later = n >= 5;
+  $('#vecT').textContent = later ? 'Vector Change erfolgt? DSED?' : 'Vector Change?';
+  $('#vecWhy').innerHTML = later
+    ? `${n} Schocks ohne Erfolg. Falls noch nicht erfolgt: beim <b>nächsten Schock</b> Vector Change oder DSED erwägen.
+       <span class="ar">➜ bis zur nächsten Analyse 2. Defibrillator bzw. zweites Paar Pads kleben</span>`
+    : `${n} Schocks ohne Erfolg. Erwäge beim <b>nächsten Schock</b> Vector Change.
+       <span class="ar">➜ bis zur nächsten Analyse zweites Paar Pads kleben</span>`;
   pop.classList.add('show');
   const w = pop.offsetWidth;
   const left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
@@ -1145,6 +1148,7 @@ function showVecPop(n){
   vib([120, 60, 120]);
   clearTimeout(vecTimer); vecTimer = setTimeout(hideVecPop, 30000);
 }
+$('#vecPop [data-x]').onclick = hideVecPop;
 function hideVecPop(){ $('#vecPop').classList.remove('show'); clearTimeout(vecTimer); }
 function hideEcprPop(){ $('#ecprPop').classList.remove('show'); }
 $('#ecprPop [data-go]').onclick = ecprSheet;
