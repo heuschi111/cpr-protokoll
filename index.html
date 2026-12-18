@@ -799,7 +799,7 @@ bindPress($('#bSchock'), () => {
   const e = addEntry('schock', `Schock ${countOf('schock') + 1}`);
   if (e) showQuick(e, 'Pad-Position / Technik?', [
     {l:'a.l.', d:'anterolateral'}, {l:'a.p.', d:'anteroposterior'}, {l:'DSED', d:'DSED (Double Sequential External Defibrillation)'}], 'pad',
-    S.lastPad);
+    cur.nextPad || padOf());
 });
 bindPress($('#bAdr'), () => addEntry('adrenalin', 'Adrenalin', `${fmtNum(S.adrDose)} mg`), () => doseSheet('adrenalin','Adrenalin',[0.5,1]));
 bindPress($('#bAmio'), () => {
@@ -852,7 +852,7 @@ function showQuick(entry, title, opts, kind, preselect){
     if (preselect && preselect === o.d) b.classList.add('sel');
     b.onclick = () => {
       const e = cur && cur.entries.find(x => x.id === qEntryId);
-      if (e){ e.detail = o.d; if (kind === 'pad'){ S.lastPad = o.d; saveSet(); } saveCur(); renderAll(); toast(`✓ ${e.label}`, false, o.d); vib(35); }
+      if (e){ e.detail = o.d; if (kind === 'pad') delete cur.nextPad; saveCur(); renderAll(); toast(`✓ ${e.label}`, false, o.d); vib(35); }
       hideQuick();
     };
     box.appendChild(b);
@@ -1118,9 +1118,14 @@ function showEcprPop(why){
 }
 // Vector Change / DSED nach 3., 5., 7. … Schock (inkl. Schocks vor Eintreffen)
 let vecTimer = null;
+// zuletzt dokumentierte Pad-Position in diesem Einsatz
+function padOf(){
+  const e = cur && [...cur.entries].reverse().find(x => x.cat === 'schock' && !x.preMed && /^(anterolateral|anteroposterior|DSED)/.test(x.detail || ''));
+  return e ? e.detail : null;
+}
 function showVecPop(n){
   const pop = $('#vecPop'), r = $('#bSchock').getBoundingClientRect();
-  const lp = S.lastPad || 'anterolateral';
+  const lp = padOf() || 'anterolateral';
   const to = /anterolateral/.test(lp) ? ['a.p.', 'anteroposterior'] : ['a.l.', 'anterolateral'];
   const dsed = n >= 5;
   $('#vecT').textContent = dsed ? 'Vector Change? DSED?' : 'Vector Change?';
@@ -1128,7 +1133,7 @@ function showVecPop(n){
     <span class="ar">➜ bis zur nächsten Analyse ${dsed ? '2. Defibrillator bzw. ' : ''}zweites Paar Pads kleben</span>`;
   $('#vecB').innerHTML = `<button class="y" data-p="${to[1]}">Vector Change<small>→ ${to[0]}</small></button>${dsed ? `<button class="y" data-p="DSED (Double Sequential External Defibrillation)">DSED</button>` : ''}<button data-x aria-label="Schließen" style="width:46px">✕</button>`;
   pop.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
-    S.lastPad = b.dataset.p; saveSet(); hideVecPop(); vib(35);
+    cur.nextPad = b.dataset.p; saveCur(); hideVecPop(); vib(35);
     toast(`Nächster Schock: ${b.dataset.p.startsWith('DSED') ? 'DSED' : to[0]}`, false, 'zweites Paar Pads kleben · wird vorausgewählt');
   });
   pop.querySelector('[data-x]').onclick = hideVecPop;
@@ -1426,7 +1431,7 @@ function settingsSheet(){
       sh.querySelectorAll('[data-test]').forEach(b => b.onclick = () => sound[b.dataset.test]());
       sh.querySelector('[data-vol]').oninput = e => { S.vol = parseFloat(e.target.value); saveSet(); };
       sh.querySelector('[data-vol]').onchange = () => sound.prewarn();
-      sh.querySelector('[data-def]').onclick = () => { const lp = S.lastPad; S = Object.assign({}, DEF, { lastPad: lp }); sh.querySelector('[data-vol]').value = S.vol; commit(); toast('Standardwerte geladen'); };
+      sh.querySelector('[data-def]').onclick = () => { S = Object.assign({}, DEF); sh.querySelector('[data-vol]').value = S.vol; commit(); toast('Standardwerte geladen'); };
       sh.querySelector('[data-ok]').onclick = closeSheet;
       paint();
     });
