@@ -87,7 +87,7 @@ svg.f{fill:currentColor;stroke:none}
 #bRosc{background:var(--green)}
 #bRosc.rearrest{background:#a8122a}
 #bMed{background:var(--teal)} #bMed .bt{font-size:clamp(14px,4.3vw,20px)}
-#bAdr.due,#bAmio.due,#bSchock.due{animation:duePulse 1s infinite}
+#bAnalyse.due,#bAdr.due,#bAmio.due,#bSchock.due{animation:duePulse 1s infinite}
 #next{flex:none;position:relative;height:56px}
 .nx{height:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--blue);position:relative;overflow:hidden}
 .nl{font-size:14px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
@@ -548,12 +548,14 @@ function tick(){
   const act = ph === 'arrest', run = act && !cur.paused, nS = countOf('schock');
   const nx = $('#nxBox'); nx.className = 'nx';
   const a = act ? lastAfterRearrest('analyse') : null;
+  let anaDue = act && !a;   // noch keine Analyse (bzw. seit Re-Arrest) → sofort analysieren
   if (a){
     const len = S.cycleSec * 1000, rem = len - (el - a.el);
     $('#nxLbl').textContent = rem > 0 ? 'Nächste Analyse in' : 'Analyse fällig';
     $('#nxVal').textContent = rem > 0 ? fmtShort(rem) : '+' + fmtShort(rem);
     $('#nxBar').style.width = Math.max(0, Math.min(100, 100 * (1 - rem / len))) + '%';
     if (cur.paused) nx.classList.add('paused'); else if (rem <= 0) nx.classList.add('due'); else if (rem <= 10000) nx.classList.add('soon');
+    anaDue = rem <= 0;
     if (run){
       if (S.sndAnalyse && S.prewarn && rem <= 10000 && rem > 0 && alarm.pre !== a.id){ alarm.pre = a.id; sound.prewarn(); }
       if (rem <= 0 && alarm.main !== a.id){ alarm.main = a.id; alarm.lastRepeat = now; if (S.sndAnalyse) sound.analyse(); }
@@ -562,9 +564,12 @@ function tick(){
   } else {
     nx.classList.add('idle');
     $('#nxLbl').textContent = 'Nächste Analyse';
-    $('#nxVal').textContent = act ? 'ab 1. Analyse' : ph === 'rosc' ? 'ROSC' : '–';
+    $('#nxVal').textContent = act ? 'jetzt (1. Analyse)' : ph === 'rosc' ? 'ROSC' : '–';
+    if (act) nx.classList.add('soon');
     $('#nxBar').style.width = '0%';
   }
+
+  $('#bAnalyse').classList.toggle('due', !!anaDue);
 
   // Schock / Adrenalin / Amiodaron: Fälligkeit am Button (Puls); Ton nur, wenn in den Einstellungen eingeschaltet
   const lrh = act ? lastAfterRearrest(['analyse','rhythmus']) : null, lsh = lastOf('schock');
