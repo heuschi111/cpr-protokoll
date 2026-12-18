@@ -7,11 +7,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CPR-Protokoll">
+<meta name="apple-mobile-web-app-title" content="CPR-Buddy">
+<meta name="application-name" content="CPR-Buddy">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="app-icon-180.png">
 <link rel="icon" href="app-icon-192.png">
-<title>Reanimations-Protokoll</title>
+<title>CPR-Buddy</title>
 <style>
 :root{
   --bg:#0a0c10;--panel:#151a21;--panel2:#1c232c;--line:#2a333f;--txt:#f3f6f9;--mut:#97a5b6;
@@ -123,6 +124,10 @@ svg.f{fill:currentColor;stroke:none}
 .hlist{background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .hrow{padding:12px 14px;font-size:16px;font-weight:700;border-bottom:1px solid var(--line)}
 .hrow:last-child{border-bottom:none}
+.hck{cursor:pointer;min-height:50px} .hck .l{font-size:15.5px}
+.ck{flex:none;width:40px;height:40px;border-radius:10px;border:2px solid #4a5868;background:var(--panel2);pointer-events:none}
+.hck.on .ck{background:#16a34a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/24px no-repeat;border-color:#16a34a}
+.hck.on .l{color:#c9f5d8}
 #bHits{color:#f1d3b3;border-color:#5a4632}
 .sm svg{width:22px;height:22px;flex:none}
 .sm:active{background:var(--panel2)}
@@ -678,7 +683,8 @@ function renderAll(){
   const lH = lastOf('ursache');
   const le = lastOf('ecpr');
   $('#dEcpr').textContent = !le ? '' : /ausgeschlossen/.test(le.label) ? 'nein' : /erfüllt|Zusage/.test(le.label) ? '✓ ja' : 'offen';
-  $('#dHits').textContent = lH ? `✓ ${fmtClock(lH.ts).slice(0,5)}` : '';
+  const nH = cur && cur.hits ? Object.keys(cur.hits).length : 0;
+  $('#dHits').textContent = lH ? `✓ ${fmtClock(lH.ts).slice(0,5)}` : nH ? `${nH}/8` : '';
   $('#dITN').textContent = li ? (isPre(li) ? '✓ vorbestehend' : `✓ ${fmtClock(li.ts)}`) : 'lang: Details';
   const lv = cur && [...cur.entries].reverse().find(e => /Venenzugang|i\.o\. Zugang/.test(e.label));
   $('#dIV').textContent = lv ? `✓ ${lv.label.startsWith('i.o') ? 'i.o. ' : ''}${isPre(lv) ? 'vorbest.' : fmtClock(lv.ts).slice(0,5)}` : 'lang: i.o.';
@@ -924,16 +930,35 @@ function rhythmSheet(){
 
 const HITS = ['Hypoxie','Hypovolämie','Hypo-/Hyperkaliämie, metabolisch','Hypothermie','Herzbeuteltamponade','Intoxikation','Thrombose (kardial/pulmonal)','Spannungspneumothorax'];
 function hitsSheet(){
-  const last = lastOf('ursache');
-  const row = h => `<div class="hrow">${esc(h)}</div>`;
-  openSheet('4 H / HITS – reversible Ursachen',
-    `<div class="sec" style="margin-top:0">4 H</div><div class="hlist">${HITS.slice(0,4).map(row).join('')}</div>
-     <div class="sec">HITS</div><div class="hlist">${HITS.slice(4).map(row).join('')}</div>
-     ${last ? `<p class="hint">Zuletzt bestätigt um ${fmtClock(last.ts).slice(0,5)} Uhr.</p>` : ''}
-     <div class="btnrow" style="margin-top:12px"><button class="opt" data-no>Abbrechen</button><button class="opt ok" data-ok>✓ Bestätigen</button></div>`,
+  if (!cur){ toast('Erst Reanimation starten'); return; }
+  if (!cur.hits) cur.hits = {};
+  const H = cur.hits, last = lastOf('ursache');
+  const row = (h, i) => `<div class="ecr hck${H[i] ? ' on' : ''}" data-h="${i}"><div class="l">${esc(h)}</div><button class="ck" aria-label="${esc(h)} besprochen"></button></div>`;
+  openSheet('4 H / HITS', `
+    <p class="ectime">Reversible Ursachen – abhaken, was besprochen bzw. ausgeschlossen wurde.</p>
+    <div id="hStat" class="ecst open"></div>
+    <div class="ch" style="--cc:#d4a373">4 H</div><div class="card">${HITS.slice(0, 4).map((h, i) => row(h, i)).join('')}</div>
+    <div class="ch" style="--cc:#d4a373">HITS</div><div class="card">${HITS.slice(4).map((h, i) => row(h, i + 4)).join('')}</div>
+    ${last ? `<p class="hint">Zuletzt dokumentiert um ${fmtClock(last.ts).slice(0, 5)} Uhr${last.detail ? ': ' + esc(last.detail) : ''}.</p>` : ''}
+    <div class="btnrow"><button class="opt" data-all>Alle abhaken</button><button class="opt ok" data-ok>✓ Dokumentieren</button></div>`,
     sh => {
-      sh.querySelector('[data-no]').onclick = closeSheet;
-      sh.querySelector('[data-ok]').onclick = () => { closeSheet(); addEntry('ursache', '4 H / HITS geprüft'); };
+      const paint = () => {
+        const n = HITS.filter((h, i) => H[i]).length;
+        sh.querySelectorAll('[data-h]').forEach(r => r.classList.toggle('on', !!H[r.dataset.h]));
+        const st = sh.querySelector('#hStat');
+        st.className = 'ecst ' + (n === HITS.length ? 'yes' : 'open');
+        st.textContent = `${n} / ${HITS.length} besprochen`;
+        sh.querySelector('[data-all]').textContent = n === HITS.length ? 'Alle entfernen' : 'Alle abhaken';
+      };
+      sh.querySelectorAll('[data-h]').forEach(r => r.onclick = () => { const i = r.dataset.h; if (H[i]) delete H[i]; else H[i] = true; saveCur(); vib(15); paint(); });
+      sh.querySelector('[data-all]').onclick = () => { const full = HITS.every((h, i) => H[i]); HITS.forEach((h, i) => { if (full) delete H[i]; else H[i] = true; }); saveCur(); paint(); };
+      sh.querySelector('[data-ok]').onclick = () => {
+        const done = HITS.filter((h, i) => H[i]), open = HITS.filter((h, i) => !H[i]);
+        closeSheet();
+        addEntry('ursache', '4 H / HITS geprüft', done.length === HITS.length ? 'alle 8 besprochen'
+          : `besprochen: ${done.join(', ') || '–'}${open.length ? ` · offen: ${open.join(', ')}` : ''}`);
+      };
+      paint();
     });
 }
 
@@ -1454,7 +1479,7 @@ function fileStamp(s){ const d = new Date((s.entries[0] || {ts: Date.now()}).ts)
 function protoText(s){
   const sm = summarize(s);
   const pl = preList(s);
-  return ['REANIMATIONSPROTOKOLL', ...summaryRows(sm).map(([k, v]) => `${k}: ${v}`), '',
+  return ['REANIMATIONSPROTOKOLL (CPR-Buddy)', ...summaryRows(sm).map(([k, v]) => `${k}: ${v}`), '',
     ...(pl.length ? [`Vor Eintreffen (vorbestehend / verabreicht): ${pl.map(preName).join(', ')}`, ''] : []),
     'Uhrzeit   Laufzeit  Maßnahme',
     ...s.entries.filter(e => !isPre(e)).map(e => `${fmtClock(e.ts)}  ${fmtEl(e).padStart(7)}  ${e.label}${e.detail ? ' – ' + e.detail : ''}`)].join('\n');
@@ -1607,7 +1632,7 @@ function buildPDF(s){
   pages.forEach((p, i) => {
     ops = p;
     L(M, 34, W - M, 34, 0.5);
-    T(M, 22, `Reanimationsprotokoll ${sm.date} · erstellt ${fmtDate(Date.now())} ${fmtClock(Date.now()).slice(0, 5)} Uhr`, 8, false, GRAY);
+    T(M, 22, `Reanimationsprotokoll ${sm.date} · erstellt mit CPR-Buddy ${fmtDate(Date.now())} ${fmtClock(Date.now()).slice(0, 5)} Uhr`, 8, false, GRAY);
     T(W - M - 48, 22, `Seite ${i + 1} / ${pages.length}`, 8, false, GRAY);
   });
 
