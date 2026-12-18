@@ -246,6 +246,21 @@ svg.f{fill:currentColor;stroke:none}
 .pchk{display:flex;align-items:center;gap:10px;min-height:50px}
 .pre5 .opt{min-height:48px;hyphens:manual}
 .opt.pdel{min-height:38px;font-size:14px;padding:4px 10px;background:transparent;color:#ff9aa8;border-color:#5a2530}
+.padr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 10px;padding:6px 6px 6px 12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid #e3344b;border-radius:12px}
+.padr>span{font-size:14.5px;font-weight:800} .padr small{font-size:12px;font-weight:600;color:var(--mut)}
+.padr .stp{flex:none} .padr .stp button{width:44px;height:40px} .padr .stp span{min-width:62px;font-size:16px}
+.opt.pexp{width:100%;justify-content:flex-start;text-align:left;min-height:52px;font-size:14.5px;padding:8px 12px 8px 36px;position:relative;display:block;line-height:1.25}
+.opt.pexp::before{content:'▸';position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--mut);transition:transform .15s}
+.opt.pexp.open::before{transform:translateY(-50%) rotate(90deg)}
+.opt.pexp small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.pbox{margin-top:8px}
+.pgrid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.pgrid2 .pchk{min-height:44px;font-size:14.5px;gap:8px;padding:6px 9px;hyphens:manual;line-height:1.15}
+.pgrid2 .pchk::before{width:19px;height:19px}
+.pgrid2 .pmore{min-height:44px;font-size:14.5px;padding:6px 10px}
+.pgrid2 .pmore small{display:block;color:#a5e8ff;font-size:12px}
+.pam{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px;font-weight:800}
+.pam .seg{flex:none;width:170px} .pam small{font-size:12px;font-weight:600;color:var(--mut)}
 .pregrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
 .pcol{display:flex;flex-direction:column;gap:6px;min-width:0}
 .pcol .pchk{min-height:44px;font-size:14.5px;gap:8px;padding:6px 9px;hyphens:manual;line-height:1.15}
@@ -1213,29 +1228,26 @@ function endSheet(){
   ], 1);
 }
 
+let preOpen = false;
 function preSheet(){
   if (!cur || endEntry()) return;
   const st = startOf(), pre = preOf();
   const hm = ts => fmtClock(ts).slice(0, 5);
   const def = hm(st.ts - (pre || 10 * 60000));
   openSheet('Vor-CPR', `
-    <p class="hint" style="margin-top:0">Z. B. Ersthelfer-CPR oder Übernahme. Der Timer läuft normal weiter, zusätzlich wird die <b>Gesamtzeit</b> angezeigt. Timer-Start: <b>${hm(st.ts)} Uhr</b>.</p>
+    <p class="hint" style="margin-top:0">Reanimation vor Timer-Start (<b>${hm(st.ts)} Uhr</b>), z. B. durch Ersthelfer.</p>
     <div class="sec">Ungefähr – vor Start dieses Timers</div>
     <div class="opts four">${[5,10,15,20].map(m => `<button class="opt${pre && Math.floor(pre / 60000) === m ? ' hl' : ''}" data-m="${m}">−${m} min</button>`).join('')}</div>
     <div class="sec">Oder Uhrzeit des Reanimationsbeginns</div>
     <div class="preclock">${clockHTML(def)}<button class="opt ok" data-ok>Übernehmen</button></div>
     ${pre ? '<div class="btnrow"><button class="opt danger pdel" data-del>✕ Vor-CPR-Zeit entfernen</button></div>' : ''}
-    <div class="sec">Bei Eintreffen schon vorhanden <span style="text-transform:none;letter-spacing:0;font-weight:600">(optional)</span></div>
-    <div class="pregrid">
-      <div class="pcol">${PRE_ITEMS.map(it => `<button class="opt pchk${cur.entries.some(e => isPre(e) && keyOf(e) === it.k) ? ' on' : ''}" data-pk="${it.k}">${it.disp || it.n}</button>`).join('')}
+    <div class="padr"><span>Adrenalin vorher <small>gesamt</small></span>
+      <div class="stp" data-adr><button data-d="-1" aria-label="weniger">−</button><span></span><button data-d="1" aria-label="mehr">+</button></div></div>
+    <button class="opt pexp${preOpen ? ' open' : ''}" data-exp>Weitere bei Eintreffen vorhandene Maßnahmen erfassen<small>optional${(n => n ? ` · ${n} erfasst` : '')(preList(cur).filter(e => !(e.preMed && e.cat === 'adrenalin')).length)}</small></button>
+    <div class="pbox"${preOpen ? '' : ' hidden'}>
+      <div class="pgrid2">${PRE_ITEMS.map(it => `<button class="opt pchk${cur.entries.some(e => isPre(e) && keyOf(e) === it.k) ? ' on' : ''}" data-pk="${it.k}">${it.disp || it.n}</button>`).join('')}
         <button class="opt hl pmore" data-more>＋ Weitere …${(n => n ? `<small>${n} angehakt</small>` : '')(preList(cur).filter(e => !e.preMed && !PRE_ITEMS.some(it => it.k === keyOf(e))).length)}</button></div>
-      <div class="pcol pmed"><div class="pmt">Vorher verabreicht</div>
-        <div class="pml">Adrenalin</div>
-        <div class="stp" data-adr><button data-d="-1" aria-label="weniger">−</button><span></span><button data-d="1" aria-label="mehr">+</button></div>
-        <div class="pml">Amiodaron</div>
-        <div class="seg">${[0, 300, 450].map(v => `<button data-am="${v}">${v || '–'}</button>`).join('')}</div>
-        <div class="pmu">mg gesamt</div>
-      </div>
+      <div class="pam"><span>Amiodaron vorher <small>mg</small></span><div class="seg">${[0, 300, 450].map(v => `<button data-am="${v}">${v || '–'}</button>`).join('')}</div></div>
     </div>
     <div class="btnrow"><button class="opt ok" data-done>Fertig</button></div>`,
     sh => {
@@ -1243,6 +1255,7 @@ function preSheet(){
       sh.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); togglePreItem(b.dataset.pk, on); b.classList.toggle('on', on); vib(20); });
       sh.querySelector('[data-done]').onclick = closeSheet;
       sh.querySelector('[data-more]').onclick = preMoreSheet;
+      sh.querySelector('[data-exp]').onclick = ev => { preOpen = !preOpen; ev.currentTarget.classList.toggle('open', preOpen); sh.querySelector('.pbox').hidden = !preOpen; vib(15); };
       doneHeader(sh);
       const paintMed = () => {
         const a = preMedMg('adrenalin'), m = preMedMg('amiodaron');
