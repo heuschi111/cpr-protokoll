@@ -1012,6 +1012,7 @@ function sonstSheet(){
     { l: 'Thoraxentlastung', disp: 'Thorax&shy;entlastung', small: 'rechts', d: 'rechts', cat: 'massnahme', cls: 'side' },
     { l: 'Arterie', small: 'art. Kanüle', d: 'arterielle Kanüle', cat: 'massnahme', after: e => askPre(e, '#bSonst') },
     m('Beginn Transport'),
+    { l: 'Kontaktaufnahme ECMO-Team', small: 'Zeitpunkt dokumentieren', cls: 'wide', cat: 'massnahme' },
     { l: 'Freitext / Notiz …', cls: 'wide', fn: () => formSheet('Notiz', [{label:'Text'}], 'Dokumentieren', ([v]) => { if (v) addEntry('notiz', v); }) }
   ]);
 }
