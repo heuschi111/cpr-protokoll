@@ -162,6 +162,8 @@ svg.f{fill:currentColor;stroke:none}
 #toast{position:fixed;left:10px;right:10px;max-width:620px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateY(170%);transition:transform .2s;
   background:#f3f6f9;color:#0a0c10;border-radius:14px;padding:8px 8px 8px 14px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5);display:flex;gap:10px;align-items:center}
 #toast.show{transform:translateY(0)}
+#toast.top{bottom:auto;top:calc(env(safe-area-inset-top) + 10px);transform:translateY(-170%)}
+#toast.top.show{transform:translateY(0)}
 #toast .tt{flex:1;min-width:0;display:flex;flex-direction:column}
 #toastTxt{font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toastSub{font-weight:600;font-size:13px;color:#4a5566;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -175,6 +177,8 @@ svg.f{fill:currentColor;stroke:none}
   padding:14px 12px calc(env(safe-area-inset-bottom) + 14px)}
 .sheet h2{font-size:19px;font-weight:900;margin:2px 4px 12px;display:flex;justify-content:space-between;align-items:center}
 .sheet h2 button{border:none;background:var(--panel2);border-radius:10px;width:40px;height:40px;font-size:20px}
+.sheet h2{position:sticky;top:-14px;z-index:3;background:#12171e;margin:-14px -12px 10px;padding:14px 16px 10px}
+.sheet h2 button.done{width:auto;padding:0 18px;background:var(--green);color:#fff;font-size:16px;font-weight:900;flex:none}
 .opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px} .opt{overflow-wrap:anywhere;hyphens:auto}
 .opts.one{grid-template-columns:1fr}
 .opt{min-height:58px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-weight:800;font-size:16px;text-align:left;padding:8px 12px}
@@ -206,6 +210,7 @@ svg.f{fill:currentColor;stroke:none}
 .hint{font-size:13px;color:var(--mut);margin:8px 4px;line-height:1.4}
 .pchk{display:flex;align-items:center;gap:10px;min-height:50px}
 .pre5 .opt{min-height:48px;hyphens:manual}
+.opt.pdel{min-height:38px;font-size:14px;padding:4px 10px;background:transparent;color:#ff9aa8;border-color:#5a2530}
 .pregrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
 .pcol{display:flex;flex-direction:column;gap:6px;min-width:0}
 .pcol .pchk{min-height:44px;font-size:14.5px;gap:8px;padding:6px 9px;hyphens:manual;line-height:1.15}
@@ -666,6 +671,8 @@ function toast(msg, withUndo, sub = ''){
   $('#toastTxt').textContent = msg;
   $('#toastSub').textContent = sub;
   $('#toastUndo').style.display = withUndo ? '' : 'none';
+  // bei offenem Fenster oben anzeigen, damit es keine Knöpfe verdeckt
+  $('#toast').classList.toggle('top', $('#sheetWrap').classList.contains('show'));
   $('#toast').classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(hideToast, 2600);
 }
@@ -1033,7 +1040,7 @@ function preSheet(){
     <div class="opts four">${[5,10,15,20].map(m => `<button class="opt${pre && Math.floor(pre / 60000) === m ? ' hl' : ''}" data-m="${m}">−${m} min</button>`).join('')}</div>
     <div class="sec">Oder Uhrzeit des Reanimationsbeginns</div>
     <div class="preclock">${clockHTML(def)}<button class="opt ok" data-ok>Übernehmen</button></div>
-    ${pre ? '<div class="btnrow"><button class="opt danger" data-del>Vor-CPR-Zeit entfernen</button></div>' : ''}
+    ${pre ? '<div class="btnrow"><button class="opt danger pdel" data-del>✕ Vor-CPR-Zeit entfernen</button></div>' : ''}
     <div class="sec">Bei Eintreffen schon vorhanden <span style="text-transform:none;letter-spacing:0;font-weight:600">(optional)</span></div>
     <div class="pregrid">
       <div class="pcol">${PRE_ITEMS.map(it => `<button class="opt pchk${cur.entries.some(e => isPre(e) && keyOf(e) === it.k) ? ' on' : ''}" data-pk="${it.k}">${it.disp || it.n}</button>`).join('')}
@@ -1052,6 +1059,7 @@ function preSheet(){
       sh.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); togglePreItem(b.dataset.pk, on); b.classList.toggle('on', on); vib(20); });
       sh.querySelector('[data-done]').onclick = closeSheet;
       sh.querySelector('[data-more]').onclick = preMoreSheet;
+      doneHeader(sh);
       const paintMed = () => {
         const a = preMedMg('adrenalin'), m = preMedMg('amiodaron');
         sh.querySelector('[data-adr] span').textContent = a ? `${fmtNum(a)} mg` : '–';
@@ -1073,6 +1081,7 @@ function preSheet(){
       if (del) del.onclick = () => { setPre(0); preSheet(); };
     });
 }
+function doneHeader(sh){ const x = sh.querySelector('h2 [data-close]'); x.textContent = 'Fertig'; x.classList.add('done'); }
 function preMoreSheet(){
   if (!cur) return;
   const own = preList(cur).filter(e => e.preX);
@@ -1094,6 +1103,7 @@ function preMoreSheet(){
         preMoreSheet();
       });
       sh.querySelector('[data-back]').onclick = preSheet;
+      doneHeader(sh);
       sh.querySelector('[data-done]').onclick = closeSheet;
     });
 }
