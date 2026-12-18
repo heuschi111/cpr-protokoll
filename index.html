@@ -164,8 +164,10 @@ svg.f{fill:currentColor;stroke:none}
 .echo{font-size:13px;color:#c9f5d8;margin:8px 0 0;padding-left:18px;font-weight:600} .echo li{margin:2px 0}
 
 /* Mini-Protokoll */
-#mini{flex:1;min-height:58px;position:relative;display:flex;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px}
-#miniList{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden}
+#mini{flex:1;min-height:58px;max-height:100%;overflow:hidden;position:relative;display:flex;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px}
+#miniList{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:2px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#3a4656 transparent}
+#miniList>:first-child{margin-top:auto}
+#miniList::-webkit-scrollbar{width:4px} #miniList::-webkit-scrollbar-thumb{background:#3a4656;border-radius:2px}
 .mrow{display:flex;gap:8px;font-size:13.5px;white-space:nowrap;padding:2px 0;flex:none}
 .mrow .tm{color:var(--mut);flex:none}
 .mrow .tx{overflow:hidden;text-overflow:ellipsis}
@@ -666,6 +668,7 @@ function renderMetro(){
   $('#metroSt').textContent = `${metro.on ? 'AN' : 'AUS'} ${S.metroRate}`;
 }
 
+let miniSig = null, miniLast = '';
 function renderAll(){
   const ph = phase();
   $('#startBtn').style.display = ph === 'idle' ? '' : 'none';
@@ -708,15 +711,21 @@ function renderAll(){
 
   // Mini-Protokoll
   const ml = $('#miniList');
-  if (!cur){ ml.innerHTML = '<div class="mempty">Noch keine Einträge – START drücken oder direkt eine Maßnahme wählen.</div>'; }
+  const sig = cur ? cur.id + '|' + cur.entries.map(e => e.id + e.ts + e.label + (e.detail || '')).join('|') : '';
+  if (sig === miniSig) {}
+  else if (!cur){ miniSig = sig; miniLast = ''; ml.innerHTML = '<div class="mempty">Noch keine Einträge – START drücken oder direkt eine Maßnahme wählen.</div>'; }
   else {
+    const top = ml.scrollTop, lastId = cur.entries.length ? cur.entries[cur.entries.length - 1].id + cur.entries.length : '';
+    const jump = lastId !== miniLast;
+    miniSig = sig; miniLast = lastId;
     ml.innerHTML = '';
-    cur.entries.slice(-8).forEach(e => {
+    cur.entries.forEach(e => {
       const d = document.createElement('div'); d.className = 'mrow';
       d.innerHTML = `<span class="tm num">${fmtClock(e.ts)}</span><span class="tx"><span class="tag" style="background:${CAT[e.cat]?.c||'#888'}"></span>${esc(e.label)}${e.detail ? ' · ' + esc(e.detail) : ''}</span>`;
       d.onclick = () => editEntry(cur, e.id);
       ml.appendChild(d);
     });
+    ml.scrollTop = jump ? ml.scrollHeight : top;
   }
   $('#undoBtn').disabled = !cur;
   tick();
