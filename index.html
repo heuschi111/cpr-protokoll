@@ -116,7 +116,7 @@ svg.f{fill:currentColor;stroke:none}
 #evAnalyse{--c:var(--blue)} #evSchock{--c:var(--yellow)} #evAdr{--c:var(--red)} #evAmio{--c:var(--purple)}
 
 /* Untere Reihe */
-#row3{flex:none;display:grid;grid-template-columns:1.55fr 1.1fr .85fr;gap:6px}
+#row3{flex:none;display:grid;grid-template-columns:1.35fr 1.05fr .8fr .8fr;gap:5px}
 .sm{height:52px;min-width:0;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:clamp(12.5px,3.7vw,15px);line-height:1.1;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px}
 .sm small{display:block;font-size:11px;font-weight:700;color:var(--mut)}
 .sm small:empty{display:none}
@@ -127,6 +127,36 @@ svg.f{fill:currentColor;stroke:none}
 .sm svg{width:22px;height:22px;flex:none}
 .sm:active{background:var(--panel2)}
 #bEnde{border-color:#6a2a35;color:#ffb3bf}
+#bEcpr{border-color:#6a4220;color:#ffc58a;font-size:clamp(14px,4.2vw,17px)}
+#bEcpr.due{animation:ecprPulse 1s infinite}
+@keyframes ecprPulse{50%{background:#5a3410;border-color:#f59f00}}
+#ecprPop{position:fixed;z-index:35;display:none;width:260px;background:#2b1d0a;border:2px solid #f59f00;border-radius:14px;padding:9px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#ecprPop.show{display:block;animation:popIn .15s ease-out}
+#ecprPop::after{content:'';position:absolute;left:var(--ax,50%);bottom:-9px;width:14px;height:14px;background:#2b1d0a;border:2px solid #f59f00;border-top:none;border-left:none;transform:translateX(-50%) rotate(45deg)}
+#ecprPop .t{font-size:17px;font-weight:900;color:#ffd08a;margin:0 2px 2px}
+#ecprPop .s{font-size:13px;color:#f3dcbc;margin:0 2px 8px}
+#ecprPop .b{display:flex;gap:6px}
+#ecprPop button{height:46px;border-radius:10px;font-weight:900;font-size:15px;border:1px solid #6a4220;background:transparent;color:#ffd08a}
+#ecprPop button.y{flex:1;background:#f59f00;border-color:#f59f00;color:#2b1d0a}
+.ecst{border-radius:12px;padding:10px 12px;margin-bottom:10px;font-weight:800;font-size:15px}
+.ecst small{display:block;font-weight:600;font-size:13px;margin-top:3px;line-height:1.3}
+.ecst.open{background:#2b2410;border:1px solid #f5b400;color:#ffe08a}
+.ecst.no{background:#4a0d17;border:1px solid #e3344b;color:#ffd0d6}
+.ecst.yes{background:#0b3a1f;border:1px solid #16a34a;color:#c9f5d8}
+.ecst .btnrow{margin-top:8px} .ecst a.opt{display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:#fff;flex:1.3;background:#16a34a}
+.ecst a.opt small{color:#dff7e8;font-size:12.5px;white-space:nowrap}
+.ectime{font-size:13px;color:var(--mut);margin:0 4px 8px;line-height:1.35} .ectime b{color:var(--txt)}
+.ecr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #222b36}
+.ecr:first-child{border-top:none}
+.ecr .l{flex:1;min-width:0;font-size:14.5px;font-weight:800;line-height:1.2}
+.ecr .l small{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-top:2px}
+.ecr .l small.auto{color:#7fd1ff}
+.ecr.isno .l{color:#ff9aa8}
+.yn2{flex:none;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.yn2 button{width:52px;height:42px;border:none;background:var(--panel2);font-weight:900;font-size:14px;color:var(--mut)}
+.yn2 button+button{border-left:1px solid var(--line)}
+.yn2 button.y.on{background:#16a34a;color:#fff} .yn2 button.n.on{background:#c8283c;color:#fff}
+.echo{font-size:13px;color:#c9f5d8;margin:8px 0 0;padding-left:18px;font-weight:600} .echo li{margin:2px 0}
 
 /* Mini-Protokoll */
 #mini{flex:1;min-height:58px;position:relative;display:flex;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px}
@@ -332,6 +362,7 @@ table.log tr{cursor:pointer}
   <div id="row3">
     <button class="sm" id="bSonst"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Sonstige Maßnahmen</button>
     <button class="sm" id="bHits"><svg class="i" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5 2.5-3M3.5 12l1.5 1.5 2.5-3M3.5 18l1.5 1.5 2.5-3"/></svg><span>4H/HITS<small id="dHits"></small></span></button>
+    <button class="sm" id="bEcpr"><span>eCPR<small id="dEcpr"></small></span></button>
     <button class="sm" id="bEnde"><svg class="f" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>Ende</button>
   </div>
 
@@ -342,6 +373,7 @@ table.log tr{cursor:pointer}
 </div>
 
 <div id="prePop"><div class="t"><b id="prePopT"></b> – schon vorbestehend?</div><div class="b"><button class="y" data-v="1">vorbestehend</button><button data-v="0">neu</button></div></div>
+<div id="ecprPop"><div class="t">eCPR?</div><div class="s" id="ecprWhy"></div><div class="b"><button class="y" data-go>Kriterien prüfen</button><button data-x aria-label="Schließen" style="width:46px">✕</button></div></div>
 <div id="toast"><div class="tt"><span id="toastTxt"></span><span id="toastSub"></span></div><button id="toastUndo">Rückgängig</button></div>
 
 <div id="sheetWrap"><div class="sheet" id="sheet"></div></div>
@@ -377,7 +409,7 @@ const CAT = {
   start:{n:'Start',c:'#16a34a'}, analyse:{n:'Analyse',c:'#2f6fed'}, rhythmus:{n:'Rhythmus',c:'#5b8def'},
   schock:{n:'Schock',c:'#f5b400'}, adrenalin:{n:'Adrenalin',c:'#e3344b'}, amiodaron:{n:'Amiodaron',c:'#7c4ddb'},
   medikament:{n:'Medikament',c:'#0b8fa6'}, airway:{n:'Airway',c:'#38bdf8'}, massnahme:{n:'Maßnahme',c:'#a3a3a3'},
-  ursache:{n:'Ursache',c:'#d4a373'}, rosc:{n:'ROSC',c:'#16a34a'}, rearrest:{n:'Re-Arrest',c:'#a8122a'},
+  ursache:{n:'Ursache',c:'#d4a373'}, ecpr:{n:'eCPR',c:'#f59f00'}, rosc:{n:'ROSC',c:'#16a34a'}, rearrest:{n:'Re-Arrest',c:'#a8122a'},
   ende:{n:'Ende',c:'#f3f6f9'}, vorcpr:{n:'Vor-CPR',c:'#5b8def'}, system:{n:'System',c:'#6b7280'}, notiz:{n:'Notiz',c:'#a3a3a3'}
 };
 
@@ -594,6 +626,11 @@ function tick(){
   const nA = amioCount(), amioDue = !!(act && nA < 2 && nS >= (nA === 0 ? 3 : 5));
   if (amioDue && run && alarm.amio !== cur.id + nA){ alarm.amio = cur.id + nA; if (S.sndAmio) sound.amiodaron(); }
   $('#bSchock').classList.toggle('due', shockDue);
+  if (act && !cur.ecprAsked && !lastOf('ecpr') && (el + preOf() >= 600000 || nS >= 3) && !$('#sheetWrap').classList.contains('show')){
+    cur.ecprAsked = true; saveCur();
+    showEcprPop(nS >= 3 ? `${nS}. Schock abgegeben – Kriterien für extrakorporale Reanimation prüfen.` : `${Math.floor((el + preOf()) / 60000)} min Reanimation – Kriterien für extrakorporale Reanimation prüfen.`);
+  }
+  $('#bEcpr').classList.toggle('due', !!(act && cur.ecprAsked && !(cur.ecpr && cur.ecpr.seen) && !lastOf('ecpr')));
   $('#bAdr').classList.toggle('due', adrDue);
   $('#bAmio').classList.toggle('due', amioDue);
 
@@ -639,6 +676,8 @@ function renderAll(){
   const li = cur && [...cur.entries].reverse().find(e => /Intubation|ITN/.test(e.label) && !/frustran/.test(e.label));
   $('#dBMV').textContent = lb ? `✓ ${fmtClock(lb.ts)}` : 'Beutel-Maske';
   const lH = lastOf('ursache');
+  const le = lastOf('ecpr');
+  $('#dEcpr').textContent = !le ? '' : /ausgeschlossen/.test(le.label) ? 'nein' : /erfüllt|Zusage/.test(le.label) ? '✓ ja' : 'offen';
   $('#dHits').textContent = lH ? `✓ ${fmtClock(lH.ts).slice(0,5)}` : '';
   $('#dITN').textContent = li ? (isPre(li) ? '✓ vorbestehend' : `✓ ${fmtClock(li.ts)}`) : 'lang: Details';
   const lv = cur && [...cur.entries].reverse().find(e => /Venenzugang|i\.o\. Zugang/.test(e.label));
@@ -735,6 +774,7 @@ bindPress($('#bIV'), () => askPre(addEntry('massnahme', 'Venenzugang'), '#bIV'),
   { l: 'Venenzugang', small: 'i.v.', cat: 'massnahme', after: e => askPre(e, '#bIV') }, { l: 'i.o. Zugang', small: 'intraossär', cat: 'massnahme', after: e => askPre(e, '#bIV') }]));
 $('#bSonst').onclick = sonstSheet;
 $('#bHits').onclick = hitsSheet;
+$('#bEcpr').onclick = ecprSheet;
 $('#bEnde').onclick = endSheet;
 $('#undoBtn').onclick = undoLast;
 
@@ -896,6 +936,122 @@ function hitsSheet(){
       sh.querySelector('[data-ok]').onclick = () => { closeSheet(); addEntry('ursache', '4 H / HITS geprüft'); };
     });
 }
+
+/* =========================================================
+   eCPR (SOP Notarzt, LKH Feldkirch, gültig ab 07/2026)
+   ========================================================= */
+const ECPR_TEL = '05522/303-1000';
+const ECPR_CRIT = [
+  { k: 'beob',   l: 'Beobachteter Kreislaufstillstand',      no: 'nicht beobachtet' },
+  { k: 'noflow', l: 'No-flow-Zeit < 5 min',                  no: 'No-flow ≥ 5 min' },
+  { k: 'laien',  l: 'Suffiziente Ersthelfer-Reanimation',    no: 'keine suffiziente Ersthelfer-CPR' },
+  { k: 'alter',  l: 'Alter < 70 Jahre',                      no: 'Alter ≥ 70 J.' },
+  { k: 'dnr',    l: 'Keine DNR-/DNI-Order',                  no: 'DNR/DNI vorhanden' },
+  { k: 'le',     l: 'Keine Grunderkrankung mit Lebenserwartung < 1 Jahr', no: 'Lebenserwartung < 1 J.' },
+  { k: 'kard',   l: 'Wahrscheinlich kardial bedingt',        no: 'nicht kardial' },
+  { k: 'trauma', l: 'Kein Trauma',                           no: 'traumatisch' },
+  { k: 'mech',   l: 'Mechanische Reanimationshilfe vorhanden', no: 'keine mech. Reanimationshilfe' },
+  { k: 'rhy',    l: 'Erstrhythmus defibrillierbar', sub: 'Ausnahme: Hypothermie, Intoxikation, durch NA beobachtet', no: 'Erstrhythmus nicht defibrillierbar' }
+];
+function ecprState(){
+  if (!cur.ecpr) cur.ecpr = { a: {} };
+  return cur.ecpr;
+}
+// Vorbelegung aus dem Protokoll (nur solange nicht selbst beantwortet)
+function ecprAuto(k){
+  if (!cur) return null;
+  if (k === 'rhy'){
+    const f = cur.entries.find(e => e.cat === 'analyse' && e.detail);
+    if (f && /\b(VF|pVT)\b/.test(f.detail)) return { v: 'y', why: `aus Protokoll: Erstrhythmus ${f.detail}` };
+    if (f) return { v: null, why: `Erstrhythmus laut Protokoll: ${f.detail} – Ausnahme?` };
+  }
+  if (k === 'mech' && cur.entries.some(e => /^Mechanische Reanimationshilfe/.test(e.label))) return { v: 'y', why: 'aus Protokoll übernommen' };
+  return null;
+}
+function ecprAnswers(){
+  const st = ecprState(), out = {};
+  ECPR_CRIT.forEach(c => { const au = ecprAuto(c.k); out[c.k] = st.a[c.k] || (au && au.v) || null; });
+  return out;
+}
+function ecprResult(){
+  const a = ecprAnswers(), nos = ECPR_CRIT.filter(c => a[c.k] === 'n'), yes = ECPR_CRIT.filter(c => a[c.k] === 'y').length;
+  return { a, nos, yes, all: yes === ECPR_CRIT.length };
+}
+function ecprSheet(){
+  if (!cur){ toast('Erst Reanimation starten'); return; }
+  hideEcprPop();
+  const st = ecprState(); st.seen = true; saveCur(); renderAll();
+  openSheet('eCPR – Kriterien', `
+    <p class="ectime" id="ecTime"></p>
+    <div id="ecStat"></div>
+    <div class="card">${ECPR_CRIT.map(c => `<div class="ecr" data-k="${c.k}"><div class="l">${esc(c.l)}<small></small></div>
+      <div class="yn2"><button class="y" data-a="y">ja</button><button class="n" data-a="n">nein</button></div></div>`).join('')}</div>
+    <div class="btnrow"><button class="opt" data-reset>Zurücksetzen</button><button class="opt ok" data-doc>Ergebnis dokumentieren</button></div>
+    <p class="hint">Alle Kriterien müssen erfüllt sein. Kontakt mit dem ECMO-Team spätestens nach der 3. Defibrillation oder nach max. 10 min Reanimation. Zeit vom Kollaps bis zum Schockraum Feldkirch max. 40–50 min.</p>`,
+    sh => {
+      const paint = () => {
+        const r = ecprResult(), tot = elapsed() + preOf();
+        sh.querySelector('#ecTime').innerHTML = `Reanimation gesamt <b>${fmtDur(tot)} min</b>${preOf() ? ' (inkl. Vor-CPR)' : ''} · Schocks <b>${countOf('schock')}</b>`;
+        sh.querySelectorAll('.ecr').forEach(row => {
+          const k = row.dataset.k, c = ECPR_CRIT.find(x => x.k === k), au = ecprAuto(k), v = r.a[k];
+          row.classList.toggle('isno', v === 'n');
+          row.querySelector('.y').classList.toggle('on', v === 'y');
+          row.querySelector('.n').classList.toggle('on', v === 'n');
+          const sm = row.querySelector('small');
+          const auto = !st.a[k] && au;
+          sm.textContent = auto ? au.why : (c.sub || '');
+          sm.className = auto ? 'auto' : '';
+        });
+        const box = sh.querySelector('#ecStat');
+        if (r.nos.length){
+          box.className = 'ecst no';
+          box.innerHTML = `✕ Kein eCPR: ${esc(r.nos.map(c => c.no).join(', '))}<small>Ohne eCPR-Zusage kein Transport unter Reanimation ins LKH Feldkirch.</small>`;
+        } else if (r.all){
+          box.className = 'ecst yes';
+          box.innerHTML = `✓ Alle Kriterien erfüllt – ECMO-Team verständigen<small>Transport nur nach Zusage des ECMO-Teams, direkt in den Schockraum.</small>
+            <div class="btnrow"><a class="opt ok" href="tel:${ECPR_TEL.replace(/\D/g, '')}" data-call>📞 Anrufen<small>${ECPR_TEL}</small></a><button class="opt" data-zusage>Zusage erhalten</button></div>
+            <ul class="echo"><li>Kurz vor Schockraum: Monitoring entfernen, Kleidung aufschneiden</li><li>Nur Beatmungsbeutel + mech. Reanimationshilfe</li><li>KEIN Adrenalin, KEINE Defibrillation mehr</li></ul>`;
+          box.querySelector('[data-call]').onclick = () => addEntry('massnahme', 'Kontaktaufnahme ECMO-Team', 'Anruf ' + ECPR_TEL);
+          box.querySelector('[data-zusage]').onclick = () => addEntry('ecpr', 'eCPR-Zusage ECMO-Team', 'Transport Schockraum LKH Feldkirch');
+        } else {
+          box.className = 'ecst open';
+          box.innerHTML = `${r.yes} / ${ECPR_CRIT.length} mit Ja beantwortet<small>Kontakt ECMO-Team: ${ECPR_TEL}</small>`;
+        }
+      };
+      sh.querySelectorAll('.ecr [data-a]').forEach(b => b.onclick = () => {
+        const k = b.closest('.ecr').dataset.k, v = b.dataset.a;
+        if (st.a[k] === v) delete st.a[k]; else st.a[k] = v;
+        saveCur(); vib(20); paint();
+      });
+      sh.querySelector('[data-reset]').onclick = () => { st.a = {}; saveCur(); paint(); };
+      sh.querySelector('[data-doc]').onclick = () => {
+        const r = ecprResult();
+        const [l, d] = r.nos.length ? ['eCPR ausgeschlossen', r.nos.map(c => c.no).join(', ')]
+                     : r.all ? ['eCPR-Kriterien erfüllt', 'alle 10 Kriterien']
+                     : ['eCPR-Kriterien teilweise geprüft', `${r.yes}/${ECPR_CRIT.length} mit Ja, Rest offen`];
+        const last = lastOf('ecpr');
+        closeSheet();
+        if (last && last.label === l && last.detail === d){ toast('Bereits dokumentiert'); return; }
+        addEntry('ecpr', l, d);
+      };
+      paint();
+    });
+}
+// automatische Frage: 10 min Reanimation (inkl. Vor-CPR) oder 3. Schock
+function showEcprPop(why){
+  const pop = $('#ecprPop'), r = $('#bEcpr').getBoundingClientRect();
+  $('#ecprWhy').textContent = why;
+  pop.classList.add('show');
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  const left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+  pop.style.left = left + 'px'; pop.style.top = Math.max(8, r.top - h - 12) + 'px';
+  pop.style.setProperty('--ax', Math.max(18, Math.min(w - 18, r.left + r.width / 2 - left)) + 'px');
+  vib([150, 80, 150]);
+}
+function hideEcprPop(){ $('#ecprPop').classList.remove('show'); }
+$('#ecprPop [data-go]').onclick = ecprSheet;
+$('#ecprPop [data-x]').onclick = hideEcprPop;
+document.addEventListener('pointerdown', ev => { if ($('#ecprPop').classList.contains('show') && !ev.target.closest('#ecprPop')) hideEcprPop(); }, true);
 
 function itnSheet(){
   const nVers = cur ? cur.entries.filter(e => /frustran/.test(e.label)).length : 0;
