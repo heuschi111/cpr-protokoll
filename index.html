@@ -105,13 +105,13 @@ svg.f{fill:currentColor;stroke:none}
 /* Beatmung / Airway */
 .sect{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px 6px 6px}
 .sect .sh{font-size:11.5px;font-weight:800;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin:0 4px 4px}
-.pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.mid{height:60px;border-radius:11px;border:none;background:#1d4f73;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 4px;text-align:center;min-width:0}
+.pair{display:grid;grid-template-columns:minmax(0,.97fr) minmax(0,1.06fr) minmax(0,.75fr) minmax(0,1.24fr);gap:5px}
+.mid{height:60px;border-radius:11px;border:none;background:#1d4f73;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 2px;text-align:center;min-width:0}
 .mid:active{filter:brightness(1.25)}
 .mid svg{width:24px;height:24px;flex:none}
-.mid .mt{font-weight:900;font-size:clamp(13px,3.9vw,16px);line-height:1.05;display:block;white-space:nowrap}
+.mid .mt{font-weight:900;font-size:clamp(11.5px,3.6vw,16px);line-height:1.05;display:block;white-space:nowrap}
 .mid small{display:block;font-size:10.5px;font-weight:700;opacity:.85;white-space:nowrap}
-#bITN{background:#2a4a7a} #bIV{background:#1f5e4a}
+#dBMV{font-size:10px} #bITN{background:#2a4a7a} #bSGA{background:#3b3f86} #bIV{background:#1f5e4a}
 
 /* Ereignisfeld */
 #evAnalyse{--c:var(--blue)} #evSchock{--c:var(--yellow)} #evAdr{--c:var(--red)} #evAmio{--c:var(--purple)}
@@ -257,6 +257,13 @@ svg.f{fill:currentColor;stroke:none}
 .chk input{width:24px;height:24px}
 .btnrow{display:flex;gap:8px;margin-top:6px}
 .btnrow .opt{flex:1;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.chips button{flex:1 1 auto;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:15px;font-weight:800}
+.chips button.on{background:#143845;border-color:#38bdf8;color:#a5e8ff}
+.nachbar{padding:8px 10px;border-top:1px solid var(--line)} .nachbar .opt{width:100%;min-height:50px;text-align:center}
+.nachbar+.actions{border-top:none;padding-top:0}
+table.log tr.neu td{animation:neuRow 2.4s ease-out}
+@keyframes neuRow{0%,50%{background:#143845}100%{background:transparent}}
 .hint{font-size:13px;color:var(--mut);margin:8px 4px;line-height:1.4}
 .pchk{display:flex;align-items:center;gap:10px;min-height:50px}
 .pre5 .opt{min-height:48px;hyphens:manual}
@@ -337,7 +344,7 @@ table.log td.c{white-space:nowrap}
 table.log tr{cursor:pointer}
 .tag{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:middle}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--line)}
-.actions .opt{text-align:center;min-height:50px;font-size:15px}
+.actions .opt{text-align:center;min-height:44px;font-size:15px;padding:4px 8px}
 
 @keyframes blink{50%{opacity:.35}}
 @keyframes pulse{50%{background:#7a1323}}
@@ -391,6 +398,7 @@ table.log tr{cursor:pointer}
     <div class="pair">
       <button class="mid" id="bBMV"><svg class="i" viewBox="0 0 24 24"><ellipse cx="7.5" cy="12" rx="5" ry="7.5"/><path d="M12.5 12H16M16 7.5h3a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1-2.5 2.5h-3z M5 9.5c1-1 3-1 4 0"/></svg><span><span class="mt">BMV</span><small id="dBMV">Beutel-Maske</small></span></button>
       <button class="mid" id="bITN"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="10" width="4.5" height="12" rx="1.2"/><path d="M5.75 10V4.5H9c6 0 10.5 3.2 12.5 9M5 13.5h2M5 16.5h2"/><circle cx="19.6" cy="11.2" r=".6"/></svg><span><span class="mt">Intubation</span><small id="dITN">lang: Details</small></span></button>
+      <button class="mid" id="bSGA"><svg class="i" viewBox="0 0 24 24"><path d="M21 3.5c-6 0-9 3-10.3 8"/><ellipse cx="8" cy="16.5" rx="3.6" ry="5.6" transform="rotate(28 8 16.5)"/><path d="M8.8 14.6l-1.6 3.6"/></svg><span><span class="mt">SGA</span><small id="dSGA">lang: Typ</small></span></button>
       <button class="mid" id="bIV"><svg class="i" viewBox="0 0 24 24"><path d="M8 2h8v9a4 4 0 0 1-8 0z M10 6h4 M12 15v2.5 M12 17.5c0 2.5 3 2 3 4.5"/></svg><span><span class="mt">Venenzugang</span><small id="dIV">lang: i.o.</small></span></button>
     </div>
   </div>
@@ -422,6 +430,7 @@ table.log tr{cursor:pointer}
     <button class="ib" id="archBtn" title="Archiv" aria-label="Archiv">🗂</button>
   </div>
   <div class="body" id="protoBody"></div>
+  <div class="nachbar" id="nachBar"><button class="opt hl" id="nachBtn">＋ Maßnahme nachtragen</button></div>
   <div class="actions">
     <button class="opt hl" id="pdfShare">PDF teilen</button>
     <button class="opt" id="pdfSave">PDF speichern</button>
@@ -663,12 +672,13 @@ function tick(){
   const nA = amioCount(), amioDue = !!(act && nA < 2 && nS >= (nA === 0 ? 3 : 5));
   if (amioDue && run && alarm.amio !== cur.id + nA){ alarm.amio = cur.id + nA; if (S.sndAmio) sound.amiodaron(); }
   $('#bSchock').classList.toggle('due', shockDue);
+  const busy = $('#sheetWrap').classList.contains('show') || $('#proto').classList.contains('show');
   const vMile = nS >= 3 ? (nS % 2 ? nS : nS - 1) : 0;
-  if (act && vMile > (cur.vecAsked || 0) && !$('#sheetWrap').classList.contains('show')){
+  if (act && vMile > (cur.vecAsked || 0) && !busy){
     cur.vecAsked = vMile; saveCur();
     if (vMile === 3 || !vecDone()) showVecPop(nS);
   }
-  if (act && !cur.ecprAsked && !lastOf('ecpr') && (el + preOf() >= 600000 || nS >= 3) && !$('#sheetWrap').classList.contains('show') && !$('#vecPop').classList.contains('show')){
+  if (act && !cur.ecprAsked && !lastOf('ecpr') && (el + preOf() >= 600000 || nS >= 3) && !busy && !$('#vecPop').classList.contains('show')){
     cur.ecprAsked = true; saveCur();
     showEcprPop(nS >= 3 ? `${nS}. Schock abgegeben – Kriterien für extrakorporale Reanimation prüfen.` : `${Math.floor((el + preOf()) / 60000)} min Reanimation – Kriterien für extrakorporale Reanimation prüfen.`);
   }
@@ -717,13 +727,15 @@ function renderAll(){
   $('#dMed').textContent = lm ? `zuletzt ${lm.label} · ${fmtClock(lm.ts).slice(0,5)}` : 'Auswahl öffnen';
   const lb = cur && [...cur.entries].reverse().find(e => e.label.startsWith('BMV'));
   const li = cur && [...cur.entries].reverse().find(e => /Intubation|ITN/.test(e.label) && !/frustran/.test(e.label));
-  $('#dBMV').textContent = lb ? `✓ ${fmtClock(lb.ts)}` : 'Beutel-Maske';
+  $('#dBMV').textContent = lb ? `✓ ${fmtClock(lb.ts).slice(0,5)}` : 'Beutel-Maske';
   const lH = lastOf('ursache');
   const le = lastOf('ecpr');
   $('#dEcpr').textContent = !le ? '' : /ausgeschlossen/.test(le.label) ? 'nein' : /erfüllt|Zusage/.test(le.label) ? '✓ ja' : 'offen';
   const nH = cur && cur.hits ? Object.keys(cur.hits).length : 0;
   $('#dHits').textContent = lH ? `✓ ${fmtClock(lH.ts).slice(0,5)}` : nH ? `${nH}/8` : '';
-  $('#dITN').textContent = li ? (isPre(li) ? '✓ vorbestehend' : `✓ ${fmtClock(li.ts)}`) : 'lang: Details';
+  $('#dITN').textContent = li ? `✓ ${isPre(li) ? 'vorbest.' : fmtClock(li.ts).slice(0,5)}` : 'lang: Details';
+  const ls = cur && [...cur.entries].reverse().find(e => e.label === 'SGA');
+  $('#dSGA').textContent = ls ? `✓ ${isPre(ls) ? 'vorbest.' : fmtClock(ls.ts).slice(0,5)}` : 'lang: Typ';
   const lv = cur && [...cur.entries].reverse().find(e => /Venenzugang|i\.o\. Zugang/.test(e.label));
   $('#dIV').textContent = lv ? `✓ ${lv.label.startsWith('i.o') ? 'i.o. ' : ''}${isPre(lv) ? 'vorbest.' : fmtClock(lv.ts).slice(0,5)}` : 'lang: i.o.';
   renderMetro();
@@ -820,6 +832,7 @@ bindPress($('#bRosc'), () => {
 bindPress($('#bMed'), medSheet);
 bindPress($('#bBMV'), () => addEntry('airway', 'BMV', 'Beutel-Masken-Beatmung'));
 bindPress($('#bITN'), () => askPre(addEntry('airway', 'Intubation (ITN)'), '#bITN'), itnSheet);
+bindPress($('#bSGA'), () => askPre(addEntry('airway', 'SGA'), '#bSGA'), sgaSheet);
 bindPress($('#bIV'), () => askPre(addEntry('massnahme', 'Venenzugang'), '#bIV'), () => optSheet('Zugang', [
   { l: 'Venenzugang', small: 'i.v.', cat: 'massnahme', after: e => askPre(e, '#bIV') }, { l: 'i.o. Zugang', small: 'intraossär', cat: 'massnahme', after: e => askPre(e, '#bIV') }]));
 $('#bSonst').onclick = sonstSheet;
@@ -840,6 +853,7 @@ bindPress($('#metroBtn'), () => metroToggle(), () => optSheet('Metronom-Frequenz
   l: `${r} / min`, cls: r === S.metroRate ? 'hl' : '', fn: () => { S.metroRate = r; saveSet(); closeSheet(); renderMetro(); }
 }))));
 $('#protoBtn').onclick = () => openProto(cur);
+$('#nachBtn').onclick = () => { if (protoSess) nachSheet(protoSess); };
 $('#setBtn').onclick = settingsSheet;
 
 /* Rhythmus-Schnellauswahl nach Analyse (blockiert nichts) */
@@ -914,12 +928,18 @@ function formSheet(title, fields, okLabel, onOk, extraBtn){
   const clock = (f, i) => `<div class="field"><label>${f.label}</label>${clockHTML(f.value, `data-f="${i}"`)}</div>`;
   const check = (f, i) => `<div class="field"><label>${f.label}</label><button type="button" class="opt pchk${f.value ? ' on' : ''}" data-f="${i}" data-check>${f.text}</button></div>`;
   const html = fields.map((f, i) => f.type === 'clock' ? clock(f, i) : f.type === 'check' ? check(f, i) : `<div class="field"><label>${f.label}</label>
-      <input data-f="${i}" type="${f.type || 'text'}" ${f.step ? `step="${f.step}"` : ''} ${f.mode ? `inputmode="${f.mode}"` : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.ph || '')}"></div>`).join('')
+      <input data-f="${i}" type="${f.type || 'text'}" ${f.step ? `step="${f.step}"` : ''} ${f.mode ? `inputmode="${f.mode}"` : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.ph || '')}">${f.chips ? `<div class="chips">${f.chips.map(([l, v]) => `<button type="button" data-chip="${esc(v)}">${esc(l)}</button>`).join('')}</div>` : ''}</div>`).join('')
     + `<div class="btnrow">${extraBtn ? `<button class="opt danger" data-x>${extraBtn.label}</button>` : ''}<button class="opt ok" data-ok>${okLabel}</button></div>`;
   openSheet(title, html, sh => {
     const first = sh.querySelector('[data-f]'); if (first && fields[0].focus !== false) setTimeout(() => first.focus(), 80);
     bindClocks(sh);
     sh.querySelectorAll('[data-check]').forEach(b => b.onclick = () => b.classList.toggle('on'));
+    sh.querySelectorAll('.chips').forEach(c => {
+      const inp = c.parentElement.querySelector('input');
+      const paint = () => c.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.chip === inp.value.trim()));
+      c.querySelectorAll('button').forEach(b => b.onclick = () => { inp.value = b.dataset.chip === inp.value.trim() ? '' : b.dataset.chip; paint(); vib(15); });
+      inp.addEventListener('input', paint); paint();
+    });
     const valOf = el => el.hasAttribute('data-clock') ? clockVal(el) : el.hasAttribute('data-check') ? el.classList.contains('on') : el.value.trim();
     sh.querySelector('[data-ok]').onclick = () => { const vals = [...sh.querySelectorAll('[data-f]')].map(valOf); closeSheet(); onOk(vals); };
     if (extraBtn) sh.querySelector('[data-x]').onclick = () => { closeSheet(); extraBtn.fn(); };
@@ -936,9 +956,10 @@ function doseSheet(cat, name, doses){
   optSheet(`${name} – Dosis`, items);
 }
 
-function medSheet(){
+function medSheet(){ optSheet('Sonstige Medikamente', medItems()); }
+function medItems(){
   const m = (l, d, small) => ({ l, d, small: small || d, cat: 'medikament' });
-  optSheet('Sonstige Medikamente', [
+  return [
     {sec: 'Reanimation', c: '#e3344b'},
     m('Lidocain', ''), m('Calciumgluconat', ''),
     m('Magnesium', ''), m('Glukose 33 %', ''),
@@ -952,7 +973,7 @@ function medSheet(){
     m('S-Ketamin', ''), m('Midazolam', ''), m('Fentanyl', ''), m('Rocuronium', ''),
     m('Heparin', ''), m('ASS', ''),
     { l: 'Freitext …', cls: 'wide hl', fn: () => formSheet('Medikament', [{label:'Medikament'}, {label:'Dosis / Weg', focus:false}], 'Dokumentieren', ([n, d]) => { if (n) addEntry('medikament', n, d); }) }
-  ]);
+  ];
 }
 
 function airwaySheetUnused(){
@@ -1164,8 +1185,8 @@ function itnSheet(){
 }
 
 function sgaSheet(){
-  const it = (l, small) => ({ l, small, fn: () => { closeSheet(); askPre(addEntry('airway', 'SGA', l), '#bSonst'); } });
-  optSheet('SGA – Typ', [it('Larynx-Tubus', 'LT'), it('Larynx-Maske', 'LMA')], 1);
+  const it = (l, small) => ({ l, small, fn: () => { closeSheet(); askPre(addEntry('airway', 'SGA', l), '#bSGA'); } });
+  optSheet('SGA – Typ', [it('Larynx-Maske', 'LMA'), it('i-gel', ''), it('Larynx-Tubus', 'LT')], 1);
 }
 /* „vorbestehend“: optionale Rückfrage nach Atemweg / Zugang (z. B. vom Rettungsdienst schon gelegt) */
 const PRE_RE = /^(SGA|Intubation \(ITN\)|Venenzugang|i\.o\. Zugang|Thoraxentlastung|eFONA|Beatmungsgerät|Mechanische Reanimationshilfe|Arterie)/;
@@ -1178,6 +1199,7 @@ const PRE_ITEMS = [
   { k: 'io',  n: 'i.o.-Zugang',       cat: 'massnahme', label: 'i.o. Zugang',      d: '' }
 ];
 const PRE_EXTRA = [
+  { k: 'igel', n: 'i-gel',                         cat: 'airway',    label: 'SGA',                           d: 'i-gel' },
   { k: 'thl',  n: 'Thoraxentlastung links',        cat: 'massnahme', label: 'Thoraxentlastung',              d: 'links' },
   { k: 'thr',  n: 'Thoraxentlastung rechts',       cat: 'massnahme', label: 'Thoraxentlastung',              d: 'rechts' },
   { k: 'efona', n: 'eFONA',                        cat: 'airway',    label: 'eFONA',                         d: '' },
@@ -1188,17 +1210,18 @@ const PRE_EXTRA = [
 const PRE_ALL = PRE_ITEMS.concat(PRE_EXTRA);
 function isPre(e){ return !!e.preMed || ((PRE_RE.test(e.label) || e.preX) && /(^| · )vorbestehend$/.test(e.detail || '')); }
 function keyOf(e){
-  if (e.label === 'SGA'){ const b = withPre(e.detail, false); return /Larynx-Tubus/.test(b) ? 'lt' : /Larynx-Maske/.test(b) ? 'lma' : 'sga'; }
+  if (e.label === 'SGA'){ const b = withPre(e.detail, false); return /Larynx-Tubus/.test(b) ? 'lt' : /Larynx-Maske/.test(b) ? 'lma' : /i-?gel/i.test(b) ? 'igel' : 'sga'; }
   if (e.label === 'Thoraxentlastung'){ const b = withPre(e.detail, false); return /links/.test(b) ? 'thl' : /rechts/.test(b) ? 'thr' : 'th'; }
   if (e.preX) return 'x' + e.id;
   return /^Intubation/.test(e.label) ? 'ett' : /^Venenzugang/.test(e.label) ? 'iv' : /^i\.o\./.test(e.label) ? 'io'
        : /^eFONA/.test(e.label) ? 'efona' : /^Beatmungsgerät/.test(e.label) ? 'vent' : /^Mechanische/.test(e.label) ? 'mech' : /^Arterie/.test(e.label) ? 'art' : '';
 }
-const famOf = k => ['lt', 'lma', 'sga'].includes(k) ? 'sga' : k;
+const famOf = k => ['lt', 'lma', 'igel', 'sga'].includes(k) ? 'sga' : k;
 function preName(e){
   if (e.preMed) return `${e.label} ${e.detail}`;
+  if (e.label === 'SGA') return withPre(e.detail, false) || 'SGA';
   const k = keyOf(e), it = PRE_ALL.find(x => x.k === k);
-  return it ? it.n : k === 'sga' ? 'SGA' : e.label;
+  return it ? it.n : e.label;
 }
 function preShocks(sess = cur){ const e = sess && sess.entries.find(x => x.preMed && x.cat === 'schock'); return e ? e.preN || 0 : 0; }
 function preMedMg(cat, sess = cur){ return sess ? sess.entries.filter(e => e.preMed && e.cat === cat).reduce((a, e) => a + mgOf(e), 0) : 0; }
@@ -1261,9 +1284,10 @@ function withPre(detail, on){
   const base = String(detail || '').split(' · ').filter(x => x && x !== 'vorbestehend').join(' · ');
   return on ? (base ? base + ' · vorbestehend' : 'vorbestehend') : base;
 }
-function sonstSheet(){
+function sonstSheet(){ optSheet('Sonstige Maßnahmen', sonstItems()); }
+function sonstItems(){
   const m = (l, cat = 'massnahme') => ({ l, cat });
-  optSheet('Sonstige Maßnahmen', [
+  return [
     {sec: 'Atemweg'},
     { l: 'SGA', small: 'lang: LT / LMA', cat: 'airway', after: e => askPre(e, '#bSonst'), long: sgaSheet }, m('eFONA', 'airway'),
     { l: 'Beatmungsgerät angeschlossen', cls: 'wide', cat: 'airway' },
@@ -1275,7 +1299,7 @@ function sonstSheet(){
     m('Beginn Transport'),
     { l: 'Kontaktaufnahme ECMO-Team', small: 'Zeitpunkt dokumentieren', cls: 'wide', cat: 'massnahme' },
     { l: 'Freitext / Notiz …', cls: 'wide', fn: () => formSheet('Notiz', [{label:'Text'}], 'Dokumentieren', ([v]) => { if (v) addEntry('notiz', v); }) }
-  ]);
+  ];
 }
 
 function endSheet(){
@@ -1448,7 +1472,7 @@ function editEntry(sess, id){
   formSheet(`Eintrag bearbeiten · ${CAT[e.cat]?.n || ''}`, [
     {label: 'Uhrzeit', type: 'clock', value: fmtClock(e.ts), focus: false},
     {label: 'Maßnahme', value: e.label, focus: false},
-    {label: 'Details / Dosis', value: canPre ? withPre(e.detail, false) : e.detail, focus: false},
+    {label: 'Details / Dosis', value: canPre ? withPre(e.detail, false) : e.detail, focus: false, chips: e.preMed ? null : chipsFor(e.cat, e.label)},
     ...(canPre ? [{label: 'Herkunft', type: 'check', value: wasPre, text: 'Vorbestehend (vor Eintreffen)'}] : [])
   ], 'Speichern', ([t, l, d, pv]) => {
     if (canPre) d = withPre(d, pv);
@@ -1468,7 +1492,84 @@ function editEntry(sess, id){
       persist(sess); refreshViews(sess);
     }, true) });
 }
+// Schnellauswahl für das Detailfeld
+function chipsFor(cat, label){
+  return cat === 'analyse' || cat === 'rhythmus' ? [['VF','VF'],['pVT','pVT'],['PEA','PEA'],['Asystolie','Asystolie']]
+    : cat === 'schock' ? [['a.l.','anterolateral'],['a.p.','anteroposterior'],['DSED','DSED (Double Sequential External Defibrillation)']]
+    : cat === 'adrenalin' && label === 'Adrenalin' ? [['0,5 mg','0,5 mg'],['1 mg','1 mg']]
+    : cat === 'amiodaron' ? [['300 mg','300 mg'],['150 mg','150 mg']]
+    : label === 'SGA' ? [['Larynx-Maske','Larynx-Maske'],['i-gel','i-gel'],['Larynx-Tubus','Larynx-Tubus']]
+    : label === 'Thoraxentlastung' ? [['links','links'],['rechts','rechts']] : null;
+}
+// Schocks nach Uhrzeit durchnummerieren (nach Nachtragen, Ändern, Löschen)
+function renumberShocks(sess){
+  let n = preShocks(sess);
+  sess.entries.forEach(e => { if (e.cat === 'schock' && !e.preMed && /^Schock \d+$/.test(e.label)) e.label = `Schock ${++n}`; });
+}
+/* Nachtragen: volle Auswahl aller Maßnahmen, danach Uhrzeit und Details */
+function nachSheet(sess){
+  const go = it => it.cat ? Object.assign({}, it, { long: null, fn: () => nachForm(sess, it) }) : it;
+  const plain = x => x.cat && !x.fn;
+  const sonst = sonstItems().filter(x => plain(x) && x.l !== 'SGA');
+  const C = k => CAT[k].c;
+  optSheet('Maßnahme nachtragen', [
+    {sec: 'Reanimation', c: C('analyse')},
+    { l: 'Analyse', small: 'Rhythmus', cat: 'analyse' }, { l: 'Schock', small: 'Pad-Position', cat: 'schock' },
+    { l: 'Adrenalin', cat: 'adrenalin', d: `${fmtNum(S.adrDose)} mg` }, { l: 'Amiodaron', cat: 'amiodaron', d: `${amioCount(sess) ? S.amio2 : S.amio1} mg` },
+    { l: 'ROSC', cat: 'rosc' }, { l: 'Re-Arrest', cat: 'rearrest' },
+    {sec: 'Beatmung / Airway · Zugang', c: C('airway')},
+    { l: 'BMV', small: 'Beutel-Maske', d: 'Beutel-Masken-Beatmung', cat: 'airway' }, { l: 'SGA', small: 'LMA / i-gel / LT', cat: 'airway' },
+    { l: 'Intubation (ITN)', cat: 'airway' }, { l: 'Intubationsversuch frustran', disp: 'Intubations&shy;versuch frustran', cat: 'airway' },
+    { l: 'Venenzugang', small: 'i.v.', cat: 'massnahme' }, { l: 'i.o. Zugang', small: 'intraossär', cat: 'massnahme' },
+    ...sonst.filter(x => x.cat === 'airway').map(x => Object.assign({}, x, { cls: '' })),
+    {sec: 'Weitere Maßnahmen', c: C('massnahme')},
+    ...sonst.filter(x => x.cat !== 'airway').map(x => Object.assign({}, x, { cls: '', small: x.l === 'Kontaktaufnahme ECMO-Team' ? '' : x.small })),
+    { l: '4 H / HITS geprüft', cat: 'ursache' },
+    { l: 'eCPR-Kriterien erfüllt', cat: 'ecpr' }, { l: 'eCPR ausgeschlossen', cat: 'ecpr' }, { l: 'eCPR-Zusage ECMO-Team', cat: 'ecpr' },
+    { l: 'Freitext / Notiz …', cls: 'wide', cat: 'notiz', free: 'Text' },
+    ...medItems().filter(x => x.sec || plain(x)).map(x => x.sec ? Object.assign({}, x, { sec: 'Medikamente · ' + x.sec }) : x),
+    { l: 'Anderes Medikament …', cls: 'wide', cat: 'medikament', free: 'Medikament' }
+  ].map(go));
+}
+function nachForm(sess, it, prev){
+  const st = startOf(sess), end = endEntry(sess), live = cur && sess.id === cur.id && !end;
+  const hm = ts => fmtClock(ts).slice(0, 5), now = Date.now();
+  const canPre = !it.free && PRE_RE.test(it.l);
+  const v = prev || { t: hm(live ? now : (end || sess.entries[sess.entries.length - 1]).ts), l: '', d: it.d || '', pre: false };
+  const fields = [{ k: 't', label: 'Uhrzeit', type: 'clock', value: v.t, focus: false }];
+  if (it.free) fields.push({ k: 'l', label: it.free, value: v.l });
+  if (it.cat !== 'notiz') fields.push({ k: 'd', label: it.cat === 'medikament' ? 'Dosis / Weg' : 'Details / Dosis', value: v.d, chips: chipsFor(it.cat, it.l) });
+  if (canPre) fields.push({ k: 'pre', label: 'Herkunft', type: 'check', value: v.pre, text: 'Vorbestehend (vor Eintreffen, ohne Uhrzeit)' });
+  formSheet(`Nachtragen · ${it.free || it.l}`, fields, 'Eintragen', vals => {
+    const r = { t: v.t, l: '', d: '', pre: false }; fields.forEach((f, i) => r[f.k] = vals[i]);
+    const again = msg => { nachForm(sess, it, r); toast(msg); };
+    const label = it.free ? r.l : it.cat === 'schock' ? 'Schock 0' : it.l;
+    if (!label) return again(`${it.free} fehlt`);
+    let ts;
+    if (r.pre) ts = st.ts;
+    else {
+      const [h, m] = r.t.split(':').map(Number);
+      if (h > 23 || m > 59) return again('Uhrzeit ungültig');
+      const d = new Date(st.ts); d.setHours(h, m, 0, 0); ts = d.getTime();
+      // Einsatz über Mitternacht: den näher am Start liegenden Tag nehmen
+      if (ts - st.ts > 12 * 3600e3){ d.setDate(d.getDate() - 1); ts = d.getTime(); } else if (st.ts - ts > 12 * 3600e3){ d.setDate(d.getDate() + 1); ts = d.getTime(); }
+      if (hm(ts) === hm(st.ts)) ts = Math.max(ts, st.ts);            // gleiche Minute wie Start → nicht davor einsortieren
+      if (live && hm(ts) === hm(now) && now - ts < 60000) ts = now;  // gerade eben
+      if (ts > now) return again('Uhrzeit liegt in der Zukunft');
+    }
+    const e = { id: uid(), ts, el: r.pre ? 0 : st.el + (ts - st.ts), cat: it.cat, label, detail: canPre ? withPre(r.d, r.pre) : r.d };
+    // nach allen Einträgen mit gleicher oder früherer Zeit einsortieren
+    let i = r.pre ? sess.entries.indexOf(st) + 1 : sess.entries.findIndex(x => x.ts > ts);
+    if (i < 0) i = sess.entries.length;
+    sess.entries.splice(i, 0, e);
+    persist(sess); refreshViews(sess);
+    toast(`✓ ${e.label} nachgetragen`, false, r.pre ? 'vorbestehend' : `${hm(ts)} Uhr${r.d ? ' · ' + r.d : ''}`); vib(35);
+    const tr = $('#protoBody').querySelector(`[data-id="${e.id}"]`);
+    if (tr){ tr.scrollIntoView({ block: 'center' }); tr.classList.add('neu'); }
+  });
+}
 function persist(sess){
+  renumberShocks(sess);
   if (cur && sess.id === cur.id){ cur = sess; saveCur(); }
   const arr = load(LS_ARCH, []); const i = arr.findIndex(a => a.id === sess.id);
   if (i >= 0){ arr[i] = sess; localStorage.setItem(LS_ARCH, JSON.stringify(arr)); }
@@ -1536,6 +1637,7 @@ function openProto(sess){
   protoSess = sess;
   $('#proto').classList.add('show');
   const body = $('#protoBody');
+  $('#nachBar').style.display = sess && sess.entries.length ? '' : 'none';
   if (!sess || !sess.entries.length){
     $('#protoTitle').textContent = 'Protokoll';
     body.innerHTML = '<p class="hint" style="font-size:15px">Noch kein Einsatz. Ältere Einsätze findest du im Archiv (Ordner-Symbol oben rechts).</p>';
@@ -1549,7 +1651,7 @@ function openProto(sess){
     <table class="log"><thead><tr><th>Uhrzeit</th><th>Laufzeit</th><th>Maßnahme</th></tr></thead><tbody>
     ${sess.entries.filter(e => !isPre(e)).map(e => `<tr data-id="${e.id}"><td class="c num">${fmtClock(e.ts)}</td><td class="c num">${fmtEl(e)}</td>
       <td><span class="tag" style="background:${CAT[e.cat]?.c || '#888'}"></span><b>${esc(e.label)}</b>${e.detail ? ' · ' + esc(e.detail) : ''}</td></tr>`).join('')}
-    </tbody></table><p class="hint">Eintrag antippen, um Uhrzeit oder Inhalt zu korrigieren.</p>`;
+    </tbody></table><p class="hint">Eintrag antippen, um Uhrzeit, Typ oder Details zu ändern.</p>`;
   body.querySelectorAll('tr[data-id], .pi[data-id]').forEach(tr => tr.onclick = () => editEntry(sess, tr.dataset.id));
 }
 $('#protoBack').onclick = () => $('#proto').classList.remove('show');
