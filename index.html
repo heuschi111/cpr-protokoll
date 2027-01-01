@@ -105,13 +105,13 @@ svg.f{fill:currentColor;stroke:none}
 /* Beatmung / Airway */
 .sect{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px 6px 6px}
 .sect .sh{font-size:11.5px;font-weight:800;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin:0 4px 4px}
-.pair{display:grid;grid-template-columns:minmax(0,.97fr) minmax(0,1.06fr) minmax(0,.75fr) minmax(0,1.24fr);gap:5px}
+.pair{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .mid{height:60px;border-radius:11px;border:none;background:#1d4f73;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 2px;text-align:center;min-width:0}
 .mid:active{filter:brightness(1.25)}
 .mid svg{width:24px;height:24px;flex:none}
-.mid .mt{font-weight:900;font-size:clamp(11.5px,3.6vw,16px);line-height:1.05;display:block;white-space:nowrap}
+.mid .mt{font-weight:900;font-size:clamp(13px,4.2vw,18px);line-height:1.05;display:block;white-space:nowrap}
 .mid small{display:block;font-size:10.5px;font-weight:700;opacity:.85;white-space:nowrap}
-#dBMV{font-size:10px} #bITN{background:#2a4a7a} #bSGA{background:#3b3f86} #bIV{background:#1f5e4a}
+#bITN{background:#2a4a7a} #bSGA{background:#3b3f86} #bIV{background:#1f5e4a}
 
 /* Ereignisfeld */
 #evAnalyse{--c:var(--blue)} #evSchock{--c:var(--yellow)} #evAdr{--c:var(--red)} #evAmio{--c:var(--purple)}
@@ -397,9 +397,9 @@ table.log tr{cursor:pointer}
     <div class="sh">Beatmung / Airway · Zugang</div>
     <div class="pair">
       <button class="mid" id="bBMV"><svg class="i" viewBox="0 0 24 24"><ellipse cx="7.5" cy="12" rx="5" ry="7.5"/><path d="M12.5 12H16M16 7.5h3a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1-2.5 2.5h-3z M5 9.5c1-1 3-1 4 0"/></svg><span><span class="mt">BMV</span><small id="dBMV">Beutel-Maske</small></span></button>
-      <button class="mid" id="bITN"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="10" width="4.5" height="12" rx="1.2"/><path d="M5.75 10V4.5H9c6 0 10.5 3.2 12.5 9M5 13.5h2M5 16.5h2"/><circle cx="19.6" cy="11.2" r=".6"/></svg><span><span class="mt">Intubation</span><small id="dITN">lang: Details</small></span></button>
       <button class="mid" id="bSGA"><svg class="i" viewBox="0 0 24 24"><path d="M21 3.5c-6 0-9 3-10.3 8"/><ellipse cx="8" cy="16.5" rx="3.6" ry="5.6" transform="rotate(28 8 16.5)"/><path d="M8.8 14.6l-1.6 3.6"/></svg><span><span class="mt">SGA</span><small id="dSGA">lang: Typ</small></span></button>
-      <button class="mid" id="bIV"><svg class="i" viewBox="0 0 24 24"><path d="M8 2h8v9a4 4 0 0 1-8 0z M10 6h4 M12 15v2.5 M12 17.5c0 2.5 3 2 3 4.5"/></svg><span><span class="mt">Venenzugang</span><small id="dIV">lang: i.o.</small></span></button>
+      <button class="mid" id="bITN"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="10" width="4.5" height="12" rx="1.2"/><path d="M5.75 10V4.5H9c6 0 10.5 3.2 12.5 9M5 13.5h2M5 16.5h2"/><circle cx="19.6" cy="11.2" r=".6"/></svg><span><span class="mt">ETI</span><small id="dITN">lang: Details</small></span></button>
+      <button class="mid" id="bIV"><svg class="i" viewBox="0 0 24 24"><path d="M8 2h8v9a4 4 0 0 1-8 0z M10 6h4 M12 15v2.5 M12 17.5c0 2.5 3 2 3 4.5"/></svg><span><span class="mt">Zugang</span><small id="dIV">lang: i.o.</small></span></button>
     </div>
   </div>
 
@@ -444,6 +444,7 @@ table.log tr{cursor:pointer}
 /* =========================================================
    Daten & Einstellungen
    ========================================================= */
+const ETI = 'ETI (endotracheale Intubation)';
 const LS_CUR = 'cpr_current', LS_ARCH = 'cpr_archive', LS_SET = 'cpr_settings';
 const DEF = { cycleSec: 120, prewarn: false, adrInt: 4, adrDose: 1, energy: 150, amio1: 300, amio2: 150,
               vol: 0.9, vibrate: true, metroRate: 110, overdueRepeat: 20, adrRepeat: 60,
@@ -726,7 +727,7 @@ function renderAll(){
   const lm = lastOf('medikament');
   $('#dMed').textContent = lm ? `zuletzt ${lm.label} · ${fmtClock(lm.ts).slice(0,5)}` : 'Auswahl öffnen';
   const lb = cur && [...cur.entries].reverse().find(e => e.label.startsWith('BMV'));
-  const li = cur && [...cur.entries].reverse().find(e => /Intubation|ITN/.test(e.label) && !/frustran/.test(e.label));
+  const li = cur && [...cur.entries].reverse().find(e => /^(ETI|Intubation)/.test(e.label) && !/frustran/.test(e.label));
   $('#dBMV').textContent = lb ? `✓ ${fmtClock(lb.ts).slice(0,5)}` : 'Beutel-Maske';
   const lH = lastOf('ursache');
   const le = lastOf('ecpr');
@@ -737,7 +738,7 @@ function renderAll(){
   const ls = cur && [...cur.entries].reverse().find(e => e.label === 'SGA');
   $('#dSGA').textContent = ls ? `✓ ${isPre(ls) ? 'vorbest.' : fmtClock(ls.ts).slice(0,5)}` : 'lang: Typ';
   const lv = cur && [...cur.entries].reverse().find(e => /Venenzugang|i\.o\. Zugang/.test(e.label));
-  $('#dIV').textContent = lv ? `✓ ${lv.label.startsWith('i.o') ? 'i.o. ' : ''}${isPre(lv) ? 'vorbest.' : fmtClock(lv.ts).slice(0,5)}` : 'lang: i.o.';
+  $('#dIV').textContent = lv ? `✓ ${lv.label.startsWith('i.o') ? 'i.o. ' : 'i.v. '}${isPre(lv) ? 'vorbest.' : fmtClock(lv.ts).slice(0,5)}` : 'lang: i.o.';
   renderMetro();
 
   // Mini-Protokoll
@@ -831,7 +832,7 @@ bindPress($('#bRosc'), () => {
 });
 bindPress($('#bMed'), medSheet);
 bindPress($('#bBMV'), () => addEntry('airway', 'BMV', 'Beutel-Masken-Beatmung'));
-bindPress($('#bITN'), () => askPre(addEntry('airway', 'Intubation (ITN)'), '#bITN'), itnSheet);
+bindPress($('#bITN'), () => askPre(addEntry('airway', ETI), '#bITN'), itnSheet);
 bindPress($('#bSGA'), () => askPre(addEntry('airway', 'SGA'), '#bSGA'), sgaSheet);
 bindPress($('#bIV'), () => askPre(addEntry('massnahme', 'Venenzugang'), '#bIV'), () => optSheet('Zugang', [
   { l: 'Venenzugang', small: 'i.v.', cat: 'massnahme', after: e => askPre(e, '#bIV') }, { l: 'i.o. Zugang', small: 'intraossär', cat: 'massnahme', after: e => askPre(e, '#bIV') }]));
@@ -1178,23 +1179,23 @@ document.addEventListener('pointerdown', ev => { if ($('#ecprPop').classList.con
 
 function itnSheet(){
   const nVers = cur ? cur.entries.filter(e => /frustran/.test(e.label)).length : 0;
-  optSheet('Intubation', [
-    { l: 'Intubation (ITN)', d: 'erfolgreich', small: 'erfolgreich', cat: 'airway', after: e => askPre(e, '#bITN') },
-    { l: 'Intubationsversuch frustran', d: `Versuch ${nVers + 1}`, small: `Versuch ${nVers + 1}`, cat: 'airway' }
+  optSheet('Endotracheale Intubation', [
+    { l: ETI, disp: 'ETI', d: 'erfolgreich', small: 'erfolgreich', cat: 'airway', after: e => askPre(e, '#bITN') },
+    { l: 'ETI-Versuch frustran', d: `Versuch ${nVers + 1}`, small: `Versuch ${nVers + 1}`, cat: 'airway' }
   ], 1);
 }
 
 function sgaSheet(){
   const it = (l, small) => ({ l, small, fn: () => { closeSheet(); askPre(addEntry('airway', 'SGA', l), '#bSGA'); } });
-  optSheet('SGA – Typ', [it('Larynx-Maske', 'LMA'), it('i-gel', ''), it('Larynx-Tubus', 'LT')], 1);
+  optSheet('SGA – Typ', [it('LMA 2. Gen.', 'Larynxmaske'), it('i-gel', ''), it('Larynx-Tubus', 'LT')], 1);
 }
 /* „vorbestehend“: optionale Rückfrage nach Atemweg / Zugang (z. B. vom Rettungsdienst schon gelegt) */
-const PRE_RE = /^(SGA|Intubation \(ITN\)|Venenzugang|i\.o\. Zugang|Thoraxentlastung|eFONA|Beatmungsgerät|Mechanische Reanimationshilfe|Arterie)/;
+const PRE_RE = /^(SGA|ETI \(|Intubation \(ITN\)|Venenzugang|i\.o\. Zugang|Thoraxentlastung|eFONA|Beatmungsgerät|Mechanische Reanimationshilfe|Arterie)/;
 let preT = null, preId = null;
 const PRE_ITEMS = [
   { k: 'lt',  n: 'Larynx-Tubus',      cat: 'airway',    label: 'SGA',              d: 'Larynx-Tubus' },
-  { k: 'lma', n: 'Larynx-Maske',      cat: 'airway',    label: 'SGA',              d: 'Larynx-Maske' },
-  { k: 'ett', n: 'Endotrachealtubus', disp: 'Endotracheal&shy;tubus', cat: 'airway', label: 'Intubation (ITN)', d: '' },
+  { k: 'lma', n: 'LMA 2. Gen.',       cat: 'airway',    label: 'SGA',              d: 'LMA 2. Gen.' },
+  { k: 'ett', n: 'Endotrachealtubus', disp: 'Endotracheal&shy;tubus', cat: 'airway', label: ETI, d: '' },
   { k: 'iv',  n: 'Venenzugang',       cat: 'massnahme', label: 'Venenzugang',      d: '' },
   { k: 'io',  n: 'i.o.-Zugang',       cat: 'massnahme', label: 'i.o. Zugang',      d: '' }
 ];
@@ -1210,10 +1211,10 @@ const PRE_EXTRA = [
 const PRE_ALL = PRE_ITEMS.concat(PRE_EXTRA);
 function isPre(e){ return !!e.preMed || ((PRE_RE.test(e.label) || e.preX) && /(^| · )vorbestehend$/.test(e.detail || '')); }
 function keyOf(e){
-  if (e.label === 'SGA'){ const b = withPre(e.detail, false); return /Larynx-Tubus/.test(b) ? 'lt' : /Larynx-Maske/.test(b) ? 'lma' : /i-?gel/i.test(b) ? 'igel' : 'sga'; }
+  if (e.label === 'SGA'){ const b = withPre(e.detail, false); return /Larynx-Tubus/.test(b) ? 'lt' : /LMA|Larynx-Maske/.test(b) ? 'lma' : /i-?gel/i.test(b) ? 'igel' : 'sga'; }
   if (e.label === 'Thoraxentlastung'){ const b = withPre(e.detail, false); return /links/.test(b) ? 'thl' : /rechts/.test(b) ? 'thr' : 'th'; }
   if (e.preX) return 'x' + e.id;
-  return /^Intubation/.test(e.label) ? 'ett' : /^Venenzugang/.test(e.label) ? 'iv' : /^i\.o\./.test(e.label) ? 'io'
+  return /^(ETI|Intubation)/.test(e.label) ? 'ett' : /^Venenzugang/.test(e.label) ? 'iv' : /^i\.o\./.test(e.label) ? 'io'
        : /^eFONA/.test(e.label) ? 'efona' : /^Beatmungsgerät/.test(e.label) ? 'vent' : /^Mechanische/.test(e.label) ? 'mech' : /^Arterie/.test(e.label) ? 'art' : '';
 }
 const famOf = k => ['lt', 'lma', 'igel', 'sga'].includes(k) ? 'sga' : k;
@@ -1289,8 +1290,8 @@ function sonstItems(){
   const m = (l, cat = 'massnahme') => ({ l, cat });
   return [
     {sec: 'Atemweg'},
-    { l: 'SGA', small: 'lang: LT / LMA', cat: 'airway', after: e => askPre(e, '#bSonst'), long: sgaSheet }, m('eFONA', 'airway'),
-    { l: 'Beatmungsgerät angeschlossen', cls: 'wide', cat: 'airway' },
+    m('eFONA', 'airway'),
+    { l: 'Beatmungsgerät angeschlossen', cat: 'airway' },
     {sec: 'Weitere'},
     { l: 'Mechanische Reanimationshilfe', disp: 'Mechanische Reanimations&shy;hilfe', cat: 'massnahme' }, m('Sonografie / POCUS'),
     { l: 'Thoraxentlastung', disp: 'Thorax&shy;entlastung', small: 'links', d: 'links', cat: 'massnahme', cls: 'side' },
@@ -1498,7 +1499,7 @@ function chipsFor(cat, label){
     : cat === 'schock' ? [['a.l.','anterolateral'],['a.p.','anteroposterior'],['DSED','DSED (Double Sequential External Defibrillation)']]
     : cat === 'adrenalin' && label === 'Adrenalin' ? [['0,5 mg','0,5 mg'],['1 mg','1 mg']]
     : cat === 'amiodaron' ? [['300 mg','300 mg'],['150 mg','150 mg']]
-    : label === 'SGA' ? [['Larynx-Maske','Larynx-Maske'],['i-gel','i-gel'],['Larynx-Tubus','Larynx-Tubus']]
+    : label === 'SGA' ? [['LMA 2. Gen.','LMA 2. Gen.'],['i-gel','i-gel'],['Larynx-Tubus','Larynx-Tubus']]
     : label === 'Thoraxentlastung' ? [['links','links'],['rechts','rechts']] : null;
 }
 // Schocks nach Uhrzeit durchnummerieren (nach Nachtragen, Ändern, Löschen)
@@ -1510,7 +1511,7 @@ function renumberShocks(sess){
 function nachSheet(sess){
   const go = it => it.cat ? Object.assign({}, it, { long: null, fn: () => nachForm(sess, it) }) : it;
   const plain = x => x.cat && !x.fn;
-  const sonst = sonstItems().filter(x => plain(x) && x.l !== 'SGA');
+  const sonst = sonstItems().filter(plain);
   const C = k => CAT[k].c;
   optSheet('Maßnahme nachtragen', [
     {sec: 'Reanimation', c: C('analyse')},
@@ -1519,7 +1520,7 @@ function nachSheet(sess){
     { l: 'ROSC', cat: 'rosc' }, { l: 'Re-Arrest', cat: 'rearrest' },
     {sec: 'Beatmung / Airway · Zugang', c: C('airway')},
     { l: 'BMV', small: 'Beutel-Maske', d: 'Beutel-Masken-Beatmung', cat: 'airway' }, { l: 'SGA', small: 'LMA / i-gel / LT', cat: 'airway' },
-    { l: 'Intubation (ITN)', cat: 'airway' }, { l: 'Intubationsversuch frustran', disp: 'Intubations&shy;versuch frustran', cat: 'airway' },
+    { l: ETI, disp: 'ETI', small: 'endotracheale Intubation', cat: 'airway' }, { l: 'ETI-Versuch frustran', cat: 'airway' },
     { l: 'Venenzugang', small: 'i.v.', cat: 'massnahme' }, { l: 'i.o. Zugang', small: 'intraossär', cat: 'massnahme' },
     ...sonst.filter(x => x.cat === 'airway').map(x => Object.assign({}, x, { cls: '' })),
     {sec: 'Weitere Maßnahmen', c: C('massnahme')},
